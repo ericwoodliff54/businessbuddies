@@ -1093,6 +1093,74 @@
     // --- DEFAULT INITIAL STATE & SAMPLE DATA ---
     const STORAGE_KEY = 'businessbuddies_state_v1';
 
+    // Turns any text that came from a user, a partner's synced ledger, or the AI into plain text before it goes into innerHTML.
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // ---- Partner sync helpers ----
+    const cloneJson = (o) => JSON.parse(JSON.stringify(o));
+    // JSON with sorted keys, so two copies of the same data compare equal no matter how their fields were ordered.
+    const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x)) ? Object.keys(x).sort().reduce((o, key) => { o[key] = x[key]; return o; }, {}) : x);
+    // The copy of a project that is shared with a partner: everything except this phone's own sync settings.
+    const syncView = (proj) => { const c = cloneJson(proj); delete c.sync; return c; };
+
+    // Makes data that arrived from a partner safe to render and calculate with (right types, no missing lists).
+    function sanitizeProject(raw) {
+      const num = (v, d = 0) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+      const str = (v) => (v === undefined || v === null) ? '' : String(v);
+      const list = (v) => (Array.isArray(v) ? v : []).filter((x) => x && typeof x === 'object');
+      const q = (raw && typeof raw === 'object') ? raw : {};
+      q.id = str(q.id);
+      q.name = str(q.name);
+      q.partners = list(q.partners).map((x) => Object.assign({}, x, { id: str(x.id), name: str(x.name), split: num(x.split) }));
+      q.items = list(q.items).map((x) => Object.assign({}, x, {
+        id: str(x.id), title: str(x.title), notes: str(x.notes), platform: str(x.platform),
+        targetPrice: num(x.targetPrice), platformFees: num(x.platformFees),
+        soldPrice: (x.soldPrice === null || x.soldPrice === undefined || x.soldPrice === '') ? null : num(x.soldPrice),
+        status: x.status === 'sold' ? 'sold' : 'active'
+      }));
+      q.expenses = list(q.expenses).map((x) => Object.assign({}, x, { id: str(x.id), title: str(x.title), amount: num(x.amount) }));
+      q.settlements = list(q.settlements).map((x) => Object.assign({}, x, { id: str(x.id), from: str(x.from), to: str(x.to), amount: num(x.amount) }));
+      return q;
+    }
+
+    // Three-way merge of one list of records that have ids. base = what both phones last agreed on.
+    function mergeById(b, l, r, preferLocal) {
+      const toMap = (arr) => new Map((arr || []).filter((x) => x && x.id !== undefined).map((x) => [x.id, x]));
+      const B = toMap(b), L = toMap(l), R = toMap(r);
+      const ids = [];
+      const seen = new Set();
+      const add = (id) => { if (!seen.has(id)) { seen.add(id); ids.push(id); } };
+      (r || []).forEach((x) => x && add(x.id));
+      (l || []).forEach((x) => x && add(x.id));
+      const out = [];
+      ids.forEach((id) => {
+        const bi = B.get(id), li = L.get(id), ri = R.get(id);
+        let pick;
+        if (stable(li) === stable(bi)) pick = ri;        // this phone did not touch it: take the partner's version (edit, add or delete)
+        else if (stable(ri) === stable(bi)) pick = li;   // the partner did not touch it: keep this phone's version (edit, add or delete)
+        else if (li === undefined) pick = ri;            // deleted here but edited by the partner: keep the edit instead of losing it
+        else if (ri === undefined) pick = li;            // deleted by the partner but edited here: keep the edit
+        else pick = preferLocal ? li : ri;               // both edited the same record: this phone wins, unless it is just joining
+        if (pick !== undefined) out.push(pick);
+      });
+      return out;
+    }
+
+    function mergeProjects(base, local, remote, preferLocal) {
+      const b = base || {};
+      const out = {};
+      const idLists = (a) => a === undefined || (Array.isArray(a) && a.every((x) => x && typeof x === 'object' && 'id' in x));
+      new Set([...Object.keys(remote), ...Object.keys(local)]).forEach((k) => {
+        const isList = Array.isArray(local[k]) || Array.isArray(remote[k]);
+        if (isList && idLists(local[k]) && idLists(remote[k])) out[k] = mergeById(b[k], local[k], remote[k], preferLocal);
+        else if (stable(local[k]) === stable(b[k])) out[k] = remote[k];
+        else if (stable(remote[k]) === stable(b[k])) out[k] = local[k];
+        else out[k] = preferLocal ? local[k] : remote[k];
+      });
+      out.id = remote.id !== undefined ? remote.id : local.id;
+      return out;
+    }
+
     const INITIAL_DEMO_STATE = {
       activeProjectId: 'proj_1',
       activeUserId: 'p2', // Default: Jordan
@@ -1333,8 +1401,9 @@
       }
 
       loadState() {
+        let raw = null;
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
+          raw = localStorage.getItem(STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed.projects && parsed.projects.length > 0) {
@@ -1343,6 +1412,9 @@
           }
         } catch (e) {
           console.error('Failed to load localStorage state:', e);
+          // Keep the unreadable data, because the next save would otherwise overwrite it with the demo ledger.
+          try { localStorage.setItem(STORAGE_KEY + '_unreadable_' + Date.now(), raw); } catch (err) {}
+          setTimeout(() => { try { this.showToast('Saved data could not be read. A copy was kept on this device.', 'Warning'); } catch (err) {} }, 2500);
         }
         return JSON.parse(JSON.stringify(INITIAL_DEMO_STATE));
       }
@@ -1352,6 +1424,10 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
         } catch (e) {
           console.error('Failed to save to localStorage:', e);
+          if (!this._saveWarnAt || Date.now() - this._saveWarnAt > 30000) {
+            this._saveWarnAt = Date.now();
+            try { this.showToast('Could not save your changes. Storage may be full. Export a CSV backup.', 'Warning'); } catch (err) {}
+          }
         }
         if (!skipRemotePush) {
           const proj = this.getActiveProject();
@@ -2470,8 +2546,10 @@
         const project = this.getActiveProject();
         const math = this.calculateSettlement(project);
         const esc = (v) => {
-          const s = String(v ?? '');
-          return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+          let s = String(v ?? '');
+          // A text cell that starts like a formula (= + - @) would run in Excel or Sheets, so mark it as plain text. Real numbers are left alone.
+          if (/^[=+\-@\t\r]/.test(s) && !/^[-+]?\d+(\.\d+)?$/.test(s)) s = "'" + s;
+          return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
         };
         const partnerName = (id) => {
           const p = project.partners.find(x => x.id === id);
@@ -2762,7 +2840,7 @@
           });
           const data = await res.json();
           if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to create sync room');
-          proj.sync = { code: data.code, secret: data.syncSecret, version: data.version, updatedAt: data.updatedAt };
+          proj.sync = { code: data.code, secret: data.syncSecret, version: data.version, updatedAt: data.updatedAt, base: cleanProj };
           this.saveState(true);
           this.renderSyncStatus();
           this.showToast(`Sync room ${data.code} created!`);
@@ -2785,24 +2863,42 @@
         }
         const [code, secret] = [parts[0].trim().toUpperCase(), parts[1].trim()];
         try {
-          const res = await fetch(`${workerUrl}/sync/pull?code=${encodeURIComponent(code)}&secret=${encodeURIComponent(secret)}`);
+          const res = await this.syncPullRequest(workerUrl, code, secret);
           const data = await res.json();
           if (!res.ok || !data.ok || !data.project) throw new Error(data.error || 'Could not join room');
 
-          const incoming = data.project;
-          incoming.sync = { code, secret, version: data.version, updatedAt: data.updatedAt };
+          const incoming = sanitizeProject(data.project);
           const idx = this.state.projects.findIndex(p => p.id === incoming.id);
+          // If this phone already has a copy of the project, keep anything that only exists here and let the shared copy win ties.
+          const merged = idx >= 0 ? mergeProjects(null, syncView(this.state.projects[idx]), incoming, false) : incoming;
+          const needsPush = idx >= 0 && stable(merged) !== stable(incoming);
+          merged.sync = { code, secret, version: data.version, updatedAt: data.updatedAt, base: cloneJson(incoming) };
           if (idx >= 0) {
-            this.state.projects[idx] = incoming;
+            this.state.projects[idx] = merged;
           } else {
-            this.state.projects.push(incoming);
+            this.state.projects.push(merged);
           }
-          this.state.activeProjectId = incoming.id;
+          this.state.activeProjectId = merged.id;
           this.saveState(true);
           this.renderAll();
           this.showToast(`Joined synced ledger ${code}!`);
+          if (needsPush) {
+            localStorage.setItem('businessbuddies_pending_sync', '1');
+            this.pushActiveProjectSync(true);
+          }
         } catch (err) {
           this.showToast('Join failed: ' + err.message);
+        }
+      }
+
+      // The secret goes in a header so it does not end up in server logs. A worker that has not been updated yet
+      // rejects that header, so fall back to the old query-string form in that case.
+      async syncPullRequest(workerUrl, code, secret) {
+        const url = `${workerUrl}/sync/pull?code=${encodeURIComponent(code)}`;
+        try {
+          return await fetch(url, { headers: { 'X-Sync-Secret': secret } });
+        } catch (e) {
+          return await fetch(`${url}&secret=${encodeURIComponent(secret)}`);
         }
       }
 
@@ -2811,12 +2907,17 @@
         const proj = this.getActiveProject();
         if (!workerUrl || !proj || !proj.sync || !proj.sync.code || !proj.sync.secret) return;
         try {
-          const res = await fetch(`${workerUrl}/sync/pull?code=${encodeURIComponent(proj.sync.code)}&secret=${encodeURIComponent(proj.sync.secret)}`);
+          const res = await this.syncPullRequest(workerUrl, proj.sync.code, proj.sync.secret);
           const data = await res.json();
           if (!res.ok || !data.ok || !data.project) throw new Error(data.error || 'Pull failed');
           if ((data.version || 0) > (proj.sync.version || 0)) {
-            const updated = data.project;
-            updated.sync = { code: proj.sync.code, secret: proj.sync.secret, version: data.version, updatedAt: data.updatedAt };
+            const remote = sanitizeProject(data.project);
+            const local = syncView(proj);
+            const base = proj.sync.base || null;
+            // Does this phone have edits the partner has not seen yet?
+            const hasLocalEdits = base ? stable(local) !== stable(base) : localStorage.getItem('businessbuddies_pending_sync') === '1';
+            const updated = hasLocalEdits ? mergeProjects(base, local, remote, true) : remote;
+            updated.sync = { code: proj.sync.code, secret: proj.sync.secret, version: data.version, updatedAt: data.updatedAt, base: cloneJson(remote) };
             const idx = this.state.projects.findIndex(p => p.id === proj.id);
             if (idx >= 0) this.state.projects[idx] = updated;
             this.saveState(true);
@@ -2824,6 +2925,11 @@
             this.triggerFeedback('success');
             this.sendAppNotification('BusinessBuddies Synced', `Partner updated ${updated.name} (v${data.version})`);
             if (!silent) this.showToast(`Synced v${data.version} from partner`, '↻');
+            if (hasLocalEdits) {
+              // Send the merged result back so both phones end up with the same ledger.
+              localStorage.setItem('businessbuddies_pending_sync', '1');
+              this.pushActiveProjectSync(true);
+            }
           } else if (!silent) {
             this.showToast('Ledger already up to date', 'Done');
           }
@@ -2832,23 +2938,34 @@
         }
       }
 
-      async pushActiveProjectSync(silent = false) {
+      async pushActiveProjectSync(silent = false, attempt = 0) {
         const workerUrl = this.getWorkerUrl();
         const proj = this.getActiveProject();
         if (!workerUrl || !proj || !proj.sync || !proj.sync.code || !proj.sync.secret) return;
-        const cleanProj = JSON.parse(JSON.stringify(proj));
-        delete cleanProj.sync;
+        const cleanProj = syncView(proj);
         try {
           const res = await fetch(`${workerUrl}/sync/push`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code: proj.sync.code, secret: proj.sync.secret, project: cleanProj })
+            body: JSON.stringify({ code: proj.sync.code, secret: proj.sync.secret, baseVersion: proj.sync.version, project: cleanProj })
           });
           const data = await res.json();
+          if (res.status === 409 && data.conflict && data.project && attempt < 3) {
+            // The partner pushed first. Merge their changes with ours instead of overwriting them, then push the result.
+            const remote = sanitizeProject(data.project);
+            const merged = mergeProjects(proj.sync.base || null, cleanProj, remote, true);
+            merged.sync = { code: proj.sync.code, secret: proj.sync.secret, version: data.version, updatedAt: data.updatedAt, base: cloneJson(remote) };
+            const idx = this.state.projects.findIndex(p => p.id === proj.id);
+            if (idx >= 0) this.state.projects[idx] = merged;
+            this.saveState(true);
+            this.renderAll();
+            return this.pushActiveProjectSync(silent, attempt + 1);
+          }
           if (res.ok && data.ok) {
             localStorage.removeItem('businessbuddies_pending_sync');
             proj.sync.version = data.version;
             proj.sync.updatedAt = data.updatedAt;
+            proj.sync.base = cleanProj;
             this.saveState(true);
             this.renderSyncStatus();
             if (!silent) this.showToast('Pushed update to partner', 'Done');
@@ -3012,10 +3129,10 @@
           row.className = 'flex items-center justify-between gap-2';
           const val = initialShares[p.id] !== undefined ? Number(initialShares[p.id]) : 0;
           row.innerHTML = `
-            <span class="text-slate-300 font-medium truncate">${p.name}</span>
+            <span class="text-slate-300 font-medium truncate">${esc(p.name)}</span>
             <div class="relative w-32 shrink-0">
               <span class="absolute left-2.5 top-1.5 text-slate-500 font-bold">$</span>
-              <input type="number" step="0.01" min="0" value="${val.toFixed(2)}" data-partner-id="${p.id}" class="exp-share-input w-full bg-slate-900 border border-slate-700 rounded-lg pl-6 pr-2 py-1 text-right text-white mono font-semibold focus:outline-none focus:border-indigo-500">
+              <input type="number" step="0.01" min="0" value="${val.toFixed(2)}" data-partner-id="${esc(p.id)}" class="exp-share-input w-full bg-slate-900 border border-slate-700 rounded-lg pl-6 pr-2 py-1 text-right text-white mono font-semibold focus:outline-none focus:border-indigo-500">
             </div>
           `;
           row.querySelector('.exp-share-input').addEventListener('input', () => {
@@ -3324,7 +3441,7 @@
         this.venmoDeepLink.onclick = null;
         if (method === 'Venmo') {
           if (venmoHandle) {
-            this.venmoDeepLink.href = `https://venmo.com/${venmoHandle}?txn=pay&amount=${amt.toFixed(2)}&note=${note}`;
+            this.venmoDeepLink.href = `https://venmo.com/${encodeURIComponent(venmoHandle)}?txn=pay&amount=${amt.toFixed(2)}&note=${note}`;
             this.venmoDeepLink.textContent = `Open Venmo (@${venmoHandle}) — $${amt.toFixed(2)}`;
           } else {
             this.venmoDeepLink.href = '#';
@@ -3334,7 +3451,7 @@
           this.venmoDeepLink.classList.remove('hidden');
         } else if (method === 'Cash App') {
           if (cashAppHandle) {
-            this.venmoDeepLink.href = `https://cash.app/$${cashAppHandle}/${amt.toFixed(2)}`;
+            this.venmoDeepLink.href = `https://cash.app/$${encodeURIComponent(cashAppHandle)}/${amt.toFixed(2)}`;
             this.venmoDeepLink.textContent = `Open Cash App ($${cashAppHandle}) — $${amt.toFixed(2)}`;
           } else {
             this.venmoDeepLink.href = '#';
@@ -3344,7 +3461,7 @@
           this.venmoDeepLink.classList.remove('hidden');
         } else if (method === 'PayPal') {
           if (paypalHandle) {
-            this.venmoDeepLink.href = `https://paypal.me/${paypalHandle}/${amt.toFixed(2)}`;
+            this.venmoDeepLink.href = `https://paypal.me/${encodeURIComponent(paypalHandle)}/${amt.toFixed(2)}`;
             this.venmoDeepLink.textContent = `Open PayPal (${paypalHandle}) — $${amt.toFixed(2)}`;
           } else {
             this.venmoDeepLink.href = '#';
@@ -3577,7 +3694,7 @@
         if (project.partners.length === 1) {
           this.elSettlementSubtitle.textContent = 'Solo Project';
           this.elSettlementSubtitle.className = 'text-[11px] uppercase tracking-wider font-bold text-sky-400';
-          this.elSettlementStatement.innerHTML = `100% of net profit goes to <span class="text-sky-400 font-bold">${project.partners[0].name}</span>.`;
+          this.elSettlementStatement.innerHTML = `100% of net profit goes to <span class="text-sky-400 font-bold">${esc(project.partners[0].name)}</span>.`;
           this.elSettleUpActionBtn.classList.add('hidden');
         } else if (math.status === 'balanced') {
           if (this.elSettlementIconBox) this.elSettlementIconBox.className = 'w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-500/30 text-sky-400 flex items-center justify-center text-sm font-bold shrink-0 mt-0.5';
@@ -3590,7 +3707,7 @@
           this.elSettlementSubtitle.textContent = math.transfers.length > 1 ? `Action Required (${math.transfers.length} Transfers)` : 'Action Required to Settle';
           this.elSettlementSubtitle.className = 'text-[11px] uppercase tracking-wider font-bold text-indigo-300';
           this.elSettlementStatement.innerHTML = math.transfers
-            .map(t => `<span class="text-indigo-400 font-bold">${t.from.name}</span> pays <span class="text-sky-400 font-bold">${t.to.name}</span> <span class="mono text-white font-extrabold">$${t.amount.toFixed(2)}</span>`)
+            .map(t => `<span class="text-indigo-400 font-bold">${esc(t.from.name)}</span> pays <span class="text-sky-400 font-bold">${esc(t.to.name)}</span> <span class="mono text-white font-extrabold">$${t.amount.toFixed(2)}</span>`)
             .join('<br>');
           this.elSettleUpActionBtn.classList.remove('hidden');
         }
@@ -3612,7 +3729,7 @@
 
           col.innerHTML = `
             <div class="flex items-center justify-between font-bold text-white border-b border-slate-800 pb-1">
-              <span>${stat.name} (${stat.split}%)</span>
+              <span>${esc(stat.name)} (${esc(stat.split)}%)</span>
               ${netBadge}
             </div>
             <div class="flex justify-between text-slate-400">
@@ -3620,7 +3737,7 @@
               <span class="mono text-slate-200">+$${stat.expensesPaid.toFixed(2)}</span>
             </div>
             <div class="flex justify-between text-slate-400">
-              <span>Profit Share (${stat.split}%):</span>
+              <span>Profit Share (${esc(stat.split)}%):</span>
               <span class="mono text-sky-400">+$${stat.profitShare.toFixed(2)}</span>
             </div>
             <div class="flex justify-between text-slate-300 font-semibold border-t border-slate-800 pt-1">
@@ -3687,22 +3804,22 @@
                </div>`;
 
           const photoHtml = item.photo
-            ? `<img src="${item.photo.startsWith('idb:') ? (this.photoCache.get(item.photo.slice(4)) || '') : item.photo}" data-idb-photo="${item.photo.startsWith('idb:') ? item.photo : ''}" alt="${item.title}" class="w-12 h-12 rounded-lg object-cover border border-slate-700 shrink-0">`
+            ? `<img src="${esc(item.photo.startsWith('idb:') ? (this.photoCache.get(item.photo.slice(4)) || '') : item.photo)}" data-idb-photo="${esc(item.photo.startsWith('idb:') ? item.photo : '')}" alt="${esc(item.title)}" class="w-12 h-12 rounded-lg object-cover border border-slate-700 shrink-0">`
             : `<div class="w-12 h-12 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-400 flex items-center justify-center shrink-0"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg></div>`;
 
           card.innerHTML = `
             <!-- Collapsed Header Row -->
-            <div class="p-3 sm:p-3.5 flex items-center justify-between gap-3 cursor-pointer select-none card-header" data-id="${item.id}">
+            <div class="p-3 sm:p-3.5 flex items-center justify-between gap-3 cursor-pointer select-none card-header" data-id="${esc(item.id)}">
               <div class="flex items-center gap-3 min-w-0">
                 ${photoHtml}
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 mb-0.5">
                     ${statusBadge}
-                    <span class="text-[11px] font-medium text-slate-400 truncate">${item.platform || 'General'}</span>
+                    <span class="text-[11px] font-medium text-slate-400 truncate">${esc(item.platform || 'General')}</span>
                   </div>
-                  <h4 class="text-xs sm:text-sm font-semibold text-white truncate">${item.title}</h4>
+                  <h4 class="text-xs sm:text-sm font-semibold text-white truncate">${esc(item.title)}</h4>
                   <div class="text-[10px] text-slate-500 mt-0.5">
-                    Added by <span class="text-slate-300 font-medium">${addedByName}</span> • Held by <span class="text-sky-300 font-medium">${(project.partners.find(p => p.id === (item.heldBy || item.addedBy))?.name) || addedByName}</span> • ${item.dateAdded}
+                    Added by <span class="text-slate-300 font-medium">${esc(addedByName)}</span> • Held by <span class="text-sky-300 font-medium">${esc((project.partners.find(p => p.id === (item.heldBy || item.addedBy))?.name) || addedByName)}</span> • ${esc(item.dateAdded)}
                   </div>
                 </div>
               </div>
@@ -3715,17 +3832,17 @@
 
             <!-- Expandable Drawer Details -->
             <div class="${isExpanded ? 'block' : 'hidden'} px-3.5 pb-3.5 pt-1 border-t border-slate-800/80 bg-slate-950/40 text-xs space-y-3">
-              ${item.notes ? `<div class="text-[11px] text-slate-400 bg-slate-900 p-2 rounded-lg border border-slate-800"><strong>Notes:</strong> ${item.notes}</div>` : ''}
+              ${item.notes ? `<div class="text-[11px] text-slate-400 bg-slate-900 p-2 rounded-lg border border-slate-800"><strong>Notes:</strong> ${esc(item.notes)}</div>` : ''}
 
               ${isSold ? `
                 <div class="grid grid-cols-2 gap-2 text-[11px] bg-sky-950/20 p-2.5 rounded-lg border border-sky-900/40">
                   <div>
                     <span class="text-slate-400 block">Sold By:</span>
-                    <span class="font-bold text-white">${project.partners.find(p => p.id === item.soldBy)?.name || 'Partner'}</span>
+                    <span class="font-bold text-white">${esc(project.partners.find(p => p.id === item.soldBy)?.name || 'Partner')}</span>
                   </div>
                   <div>
                     <span class="text-slate-400 block">Cash Collected By:</span>
-                    <span class="font-bold text-sky-300">${project.partners.find(p => p.id === item.collectedBy)?.name || 'Partner'}</span>
+                    <span class="font-bold text-sky-300">${esc(project.partners.find(p => p.id === item.collectedBy)?.name || 'Partner')}</span>
                   </div>
                   <div>
                     <span class="text-slate-400 block">Platform Fees Deducted:</span>
@@ -3741,18 +3858,18 @@
               <div class="flex items-center justify-between pt-1">
                 <div>
                   ${!isSold ? `
-                    <div class="flex items-center gap-1.5"><button class="mark-sold-btn px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs shadow-md shadow-sky-500/20 transition flex items-center gap-1.5" data-id="${item.id}">
+                    <div class="flex items-center gap-1.5"><button class="mark-sold-btn px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs shadow-md shadow-sky-500/20 transition flex items-center gap-1.5" data-id="${esc(item.id)}">
                       <span>Mark as Sold</span>
-                    </button><button type="button" class="copy-listing-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition" data-id="${item.id}">Copy Listing</button></div>
+                    </button><button type="button" class="copy-listing-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition" data-id="${esc(item.id)}">Copy Listing</button></div>
                   ` : `
-                    <button class="mark-unsold-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition" data-id="${item.id}">
+                    <button class="mark-unsold-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition" data-id="${esc(item.id)}">
                       Return / Refund
                     </button>
                   `}
                 </div>
                 <div class="flex items-center gap-2">
-                  <button class="edit-item-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition" data-id="${item.id}">Edit</button>
-                  <button class="delete-item-btn px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs transition" data-id="${item.id}">Delete</button>
+                  <button class="edit-item-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition" data-id="${esc(item.id)}">Edit</button>
+                  <button class="delete-item-btn px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs transition" data-id="${esc(item.id)}">Delete</button>
                 </div>
               </div>
             </div>
@@ -3860,7 +3977,7 @@
         this.soldInputCollectedBy.value = this.state.activeUserId;
 
         if (item.photo) {
-          this.soldItemThumb.innerHTML = `<img src="${item.photo.startsWith('idb:') ? (this.photoCache.get(item.photo.slice(4)) || '') : item.photo}" data-idb-photo="${item.photo.startsWith('idb:') ? item.photo : ''}" class="w-full h-full object-cover rounded-lg">`;
+          this.soldItemThumb.innerHTML = `<img src="${esc(item.photo.startsWith('idb:') ? (this.photoCache.get(item.photo.slice(4)) || '') : item.photo)}" data-idb-photo="${esc(item.photo.startsWith('idb:') ? item.photo : '')}" class="w-full h-full object-cover rounded-lg">`;
         } else {
           this.soldItemThumb.innerHTML = 'Item';
         }
@@ -3925,9 +4042,9 @@
               .map(p => ({ name: p.name, amt: Number(exp.paidShares[p.id] || 0) }))
               .filter(x => x.amt > 0.005);
             if (parts.length === 1) {
-              paidSummaryHtml = `Paid 100% by <span class="text-indigo-300 font-bold">${parts[0].name}</span>`;
+              paidSummaryHtml = `Paid 100% by <span class="text-indigo-300 font-bold">${esc(parts[0].name)}</span>`;
             } else if (parts.length > 1) {
-              paidSummaryHtml = parts.map(x => `<span class="text-indigo-300 font-bold">${x.name}</span> $${x.amt.toFixed(2)}`).join(' · ');
+              paidSummaryHtml = parts.map(x => `<span class="text-indigo-300 font-bold">${esc(x.name)}</span> $${x.amt.toFixed(2)}`).join(' · ');
             } else {
               paidSummaryHtml = 'Unallocated';
             }
@@ -3936,7 +4053,7 @@
             const payerName = exp.paidBy === 'split_all' ? 'All Partners (Split Evenly)' : (payer ? payer.name : 'Partner');
             paidSummaryHtml = exp.paidBy === 'split_all'
               ? 'Shared expense — <span class="text-indigo-300 font-bold">Split evenly</span>'
-              : `Paid 100% by <span class="text-indigo-300 font-bold">${payerName}</span>`;
+              : `Paid 100% by <span class="text-indigo-300 font-bold">${esc(payerName)}</span>`;
           }
 
           card.innerHTML = `
@@ -3946,10 +4063,10 @@
               </div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2 mb-0.5">
-                  <span class="text-[10px] text-slate-500">${exp.date}</span>
+                  <span class="text-[10px] text-slate-500">${esc(exp.date)}</span>
                   ${exp.receiptPhoto ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-indigo-300">Receipt</span>' : ''}
                 </div>
-                <h4 class="text-xs sm:text-sm font-semibold text-white truncate">${exp.title}</h4>
+                <h4 class="text-xs sm:text-sm font-semibold text-white truncate">${esc(exp.title)}</h4>
                 <div class="text-[10px] text-slate-400 mt-0.5">
                   ${paidSummaryHtml}
                 </div>
@@ -3958,8 +4075,8 @@
 
             <div class="flex items-center gap-2 shrink-0">
               <span class="text-sm sm:text-base font-extrabold text-rose-400 mono mr-1">-$${exp.amount.toFixed(2)}</span>
-              <button type="button" class="edit-exp-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition" data-id="${exp.id}">Edit</button>
-              <button type="button" class="delete-exp-btn text-slate-500 hover:text-rose-400 px-1.5 py-1 text-[11px] font-semibold" data-id="${exp.id}">Remove</button>
+              <button type="button" class="edit-exp-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition" data-id="${esc(exp.id)}">Edit</button>
+              <button type="button" class="delete-exp-btn text-slate-500 hover:text-rose-400 px-1.5 py-1 text-[11px] font-semibold" data-id="${esc(exp.id)}">Remove</button>
             </div>
           `;
 
@@ -3997,20 +4114,20 @@
 
           card.innerHTML = `
             <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-              <span class="font-bold text-white text-xs">${stat.name}</span>
+              <span class="font-bold text-white text-xs">${esc(stat.name)}</span>
               ${netBadge}
             </div>
             <div class="space-y-1 text-[11px]">
               <div class="flex justify-between text-slate-400">
                 <span>Agreed Profit Split:</span>
-                <span class="text-white font-semibold">${stat.split}%</span>
+                <span class="text-white font-semibold">${esc(stat.split)}%</span>
               </div>
               <div class="flex justify-between text-slate-400">
                 <span>Expenses Fronted (Reimbursed):</span>
                 <span class="mono text-slate-200">+$${stat.expensesPaid.toFixed(2)}</span>
               </div>
               <div class="flex justify-between text-slate-400">
-                <span>Net Profit Share (${stat.split}%):</span>
+                <span>Net Profit Share (${esc(stat.split)}%):</span>
                 <span class="mono text-sky-400">+$${stat.profitShare.toFixed(2)}</span>
               </div>
               <div class="flex justify-between text-slate-300 font-bold border-t border-slate-800/80 pt-1">
@@ -4036,8 +4153,8 @@
             row.className = 'p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/60 flex items-center justify-between';
             row.innerHTML = `
               <div>
-                <span class="font-bold text-slate-200">${s.from}</span> transferred to <span class="font-bold text-sky-300">${s.to}</span>
-                <div class="text-[10px] text-slate-500 mt-0.5">${s.date} • ${s.notes || 'Settlement'}</div>
+                <span class="font-bold text-slate-200">${esc(s.from)}</span> transferred to <span class="font-bold text-sky-300">${esc(s.to)}</span>
+                <div class="text-[10px] text-slate-500 mt-0.5">${esc(s.date)} • ${esc(s.notes || 'Settlement')}</div>
               </div>
               <span class="mono font-bold text-sky-400">+$${s.amount.toFixed(2)}</span>
             `;
@@ -4097,11 +4214,11 @@
           row.innerHTML = `
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-9 h-9 rounded-full ${badgeCls} border flex items-center justify-center font-bold shrink-0">
-                ${partner.name.charAt(0).toUpperCase()}
+                ${esc(partner.name.charAt(0).toUpperCase())}
               </div>
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span class="font-bold text-white truncate">${partner.name}</span>
+                  <span class="font-bold text-white truncate">${esc(partner.name)}</span>
                   ${isActive ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">Active</span>' : ''}
                 </div>
                 <span class="text-[10px] text-slate-500">${[
@@ -4109,7 +4226,7 @@
                   partner.cashapp ? 'Cash App: $' + partner.cashapp : '',
                   partner.zelle ? 'Zelle: ' + partner.zelle : '',
                   partner.paypal ? 'PayPal: ' + partner.paypal : ''
-                ].filter(Boolean).join(' • ') || 'Tap Edit to add Venmo / Cash App / Zelle'}</span>
+                ].filter(Boolean).map(esc).join(' • ') || 'Tap Edit to add Venmo / Cash App / Zelle'}</span>
               </div>
             </div>
 
@@ -4117,11 +4234,11 @@
               ${!isActive ? `<button type="button" class="set-active-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold border border-slate-700 transition">Set Active</button>` : ''}
               <button type="button" class="edit-partner-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition">Edit</button>
               <div class="flex items-center gap-1">
-                <input type="number" step="0.01" min="0" max="100" value="${partner.split}" class="partner-split-input w-14 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 text-center font-bold text-white mono focus:outline-none focus:border-sky-500" data-id="${partner.id}">
+                <input type="number" step="0.01" min="0" max="100" value="${esc(partner.split)}" class="partner-split-input w-14 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 text-center font-bold text-white mono focus:outline-none focus:border-sky-500" data-id="${esc(partner.id)}">
                 <span class="text-slate-400 font-bold">%</span>
               </div>
               ${project.partners.length > 1 ? `
-                <button type="button" class="delete-partner-btn text-slate-500 hover:text-rose-400 px-1.5 py-1 text-xs font-semibold" data-id="${partner.id}">Remove</button>
+                <button type="button" class="delete-partner-btn text-slate-500 hover:text-rose-400 px-1.5 py-1 text-xs font-semibold" data-id="${esc(partner.id)}">Remove</button>
               ` : ''}
             </div>
           `;
@@ -4184,7 +4301,7 @@
           const btn = document.createElement('button');
           btn.className = `w-full text-left p-2.5 rounded-xl border transition flex items-center justify-between ${isCurrent ? 'bg-sky-500/20 border-sky-500/40 text-sky-300' : 'bg-slate-950 border-slate-800 text-slate-300 hover:bg-slate-800'}`;
           btn.innerHTML = `
-            <span class="font-medium truncate">${p.name}</span>
+            <span class="font-medium truncate">${esc(p.name)}</span>
             ${isCurrent ? '<span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Active</span>' : ''}
           `;
           btn.addEventListener('click', () => {
