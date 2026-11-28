@@ -630,14 +630,24 @@
 
         <!-- Photo first: snapping one fills in the rest -->
         <div>
-          <label id="photoPickLabel" class="flex items-center justify-center gap-2 w-full bg-sky-600 hover:bg-sky-500 text-white rounded-xl px-4 min-h-[48px] font-bold cursor-pointer transition">
-            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-            <span id="photoPickText">Snap a photo and let AI fill it in</span>
-            <input type="file" id="itemInputPhoto" accept="image/*" capture="environment" class="hidden">
-          </label>
-          <label class="block text-center text-[11px] text-slate-400 hover:text-sky-300 underline mt-1.5 cursor-pointer">or choose from your photos
-            <input type="file" id="itemInputPhotoGallery" accept="image/*" class="hidden">
-          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <label id="photoPickLabel" class="flex items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-xl px-3 min-h-[48px] font-bold cursor-pointer transition">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+              <span id="photoPickText">Take Photo</span>
+              <input type="file" id="itemInputPhoto" accept="image/*" capture="environment" class="hidden">
+            </label>
+            <label id="aiScanLabel" class="flex items-center justify-center gap-2 bg-sky-600 hover:bg-sky-500 text-white rounded-xl px-3 min-h-[48px] font-bold cursor-pointer transition text-center leading-tight">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"></path><path d="M19 15l.7 1.8L21.5 17.5l-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"></path></svg>
+              <span id="aiScanText">AI Scan &amp; Autofill</span>
+              <input type="file" id="itemInputPhotoAI" accept="image/*" capture="environment" class="hidden">
+            </label>
+          </div>
+          <div class="flex items-center justify-between mt-1.5 text-[11px] text-slate-400">
+            <label class="underline hover:text-sky-300 cursor-pointer">or choose from your photos
+              <input type="file" id="itemInputPhotoGallery" accept="image/*" class="hidden">
+            </label>
+            <span id="aiLeftText" class="text-slate-500"></span>
+          </div>
         </div>
 
         <div id="photoPreviewBox" class="hidden p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
@@ -649,11 +659,7 @@
             </div>
             <button type="button" id="removePhotoBtn" class="text-slate-500 hover:text-rose-400 text-xs px-2 min-h-[44px]">Remove</button>
           </div>
-          <button type="button" id="aiIdentifyItemBtn" class="w-full py-2 px-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition">Fill in again from photo</button>
-          <label class="flex items-start gap-2 text-[11px] text-slate-400 leading-snug cursor-pointer">
-            <input type="checkbox" id="autoAiToggle" class="mt-0.5 accent-sky-500">
-            <span>Fill in automatically when I add a photo. Each fill-in uses one of your monthly AI scans. <span id="aiLeftText" class="text-slate-500"></span></span>
-          </label>
+          <button type="button" id="aiIdentifyItemBtn" class="w-full py-2 px-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition">AI autofill from this photo (uses 1 scan)</button>
         </div>
 
 
@@ -2389,7 +2395,7 @@
         this.cancelItemModalBtn.addEventListener('click', () => this.itemModal.classList.add('hidden'));
 
         // Photo Upload Handling (Compressed JPEG -> IndexedDB on save)
-        const onPhotoPicked = async (e) => {
+        const makePicker = (withAi) => async (e) => {
           const file = e.target.files[0];
           if (file) {
             try {
@@ -2398,10 +2404,10 @@
               this.photoPreviewName.textContent = file.name + ' (compressed)';
               this.photoPreviewBox.classList.remove('hidden');
               const st = document.getElementById('aiStatus'); if (st) st.textContent = 'Photo attached';
-              // Only fills in on its own when the person turned that on; otherwise they choose.
-              if (this.tt().scan && !this.itemEditId.value && !this.itemInputTitle.value.trim() && this.getWorkerUrl() && this.getTierState().isPro) {
-                if (this.autoAiOn()) this.identifyItemWithAI(true);
-                else if (st) st.textContent = 'Photo attached. Tap "Fill in again from photo" to have AI fill it in (uses 1 scan).';
+              // Only the AI Scan button spends a scan. Take Photo just attaches the picture.
+              if (withAi) {
+                if (!this.getWorkerUrl()) this.showToast('Set your Cloudflare Worker URL in the Partners tab to use AI scans');
+                else this.identifyItemWithAI(true);
               }
             } catch (err) {
               this.showToast('Could not process photo');
@@ -2409,12 +2415,16 @@
           }
           e.target.value = '';
         };
+        const onPhotoPicked = makePicker(false);
         this.itemInputPhoto.addEventListener('change', onPhotoPicked);
+        const aiInput = document.getElementById('itemInputPhotoAI');
+        if (aiInput) aiInput.addEventListener('change', makePicker(true));
         const galleryInput = document.getElementById('itemInputPhotoGallery');
         if (galleryInput) galleryInput.addEventListener('change', onPhotoPicked);
         this.removePhotoBtn.addEventListener('click', () => {
           this.itemInputPhoto.value = '';
           const gi = document.getElementById('itemInputPhotoGallery'); if (gi) gi.value = '';
+          const ai2 = document.getElementById('itemInputPhotoAI'); if (ai2) ai2.value = '';
           this.photoPreviewImg.src = '';
           this.photoPreviewBox.classList.add('hidden');
           this.renderPriceHelper(null);
@@ -2854,11 +2864,6 @@
         }
         if (this.aiIdentifyItemBtn) {
           this.aiIdentifyItemBtn.addEventListener('click', () => this.identifyItemWithAI());
-          const autoT = document.getElementById('autoAiToggle');
-          if (autoT) {
-            autoT.checked = this.autoAiOn();
-            autoT.addEventListener('change', () => { try { localStorage.setItem('bb_auto_ai', autoT.checked ? '1' : '0'); } catch {} });
-          }
           this.refreshAiLeft();
         }
         const recalcAutoFee = () => {
@@ -4341,7 +4346,6 @@
         a.classList.remove('hidden');
       }
 
-      autoAiOn() { try { return localStorage.getItem('bb_auto_ai') === '1'; } catch { return false; } }
       aiLeftText() {
         const a = this._ent && this._ent.ai;
         if (!a || !(a.cap > 0)) return '';
@@ -5507,7 +5511,8 @@
         set('soldPlatformLabel', t.platformLabel);
         set('soldByLabel', t.doneBy);
         set('itemPriceLabel', (t.ask === 'Quote' ? 'Quote' : t.ask === 'Price' ? 'Price' : 'Asking price') + ' *');
-        set('photoPickText', t.scan ? 'Snap a photo and let AI fill it in' : 'Add a photo');
+        set('photoPickText', t.scan ? 'Take Photo' : 'Add a photo');
+        { const l = document.getElementById('aiScanLabel'); if (l) l.classList.toggle('hidden', !t.scan); const g = document.getElementById('photoPickLabel'); if (g && g.parentElement) g.parentElement.classList.toggle('grid-cols-2', !!t.scan); }
         set('emptyTitle', `No ${t.many.toLowerCase()} found in this view`);
         set('emptyHint', t.hint);
         set('emptyAddLabel', '+ Add First ' + t.one);
