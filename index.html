@@ -238,7 +238,8 @@
 
     <!-- Compact profit bar (tap to expand) -->
     <div class="max-w-4xl mx-auto px-4 pb-2.5">
-      <button id="heroToggleBtn" type="button" aria-expanded="false" aria-controls="heroDetails" class="w-full min-h-[56px] flex items-center gap-3 bg-slate-950/70 hover:bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-left transition">
+     <div id="heroCard" class="bg-slate-950/70 border border-slate-800 rounded-xl overflow-hidden">
+      <button id="heroToggleBtn" type="button" aria-expanded="false" aria-controls="heroDetails" class="w-full min-h-[56px] flex items-center gap-3 hover:bg-slate-900/40 px-3.5 py-2 text-left transition">
         <span class="flex flex-col">
           <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Net Profit</span>
           <span id="compactNetProfit" class="text-xl font-extrabold mono text-sky-400 leading-tight">$0.00</span>
@@ -248,7 +249,7 @@
         </span>
         <span id="heroChevron" class="text-slate-400 transition-transform"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M19 9l-7 7-7-7"></path></svg></span>
       </button>
-      <div id="heroDetails" class="hidden mt-2 max-h-[62vh] overflow-y-auto bg-gradient-to-b from-slate-900 to-slate-900/90 rounded-2xl border border-slate-800 p-4 shadow-xl relative">
+      <div id="heroDetails" class="hidden max-h-[62vh] overflow-y-auto border-t border-slate-800 p-4 relative">
 
       <!-- Glow ambient -->
       <div class="absolute -right-16 -top-16 w-56 h-56 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
@@ -302,12 +303,8 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
-            <button id="toggleMathBreakdownBtn" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition flex items-center gap-1">
-              <span>Math Breakdown</span>
-              <svg id="mathChevron" class="w-3.5 h-3.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-            </button>
-            <button id="settleUpActionBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white shadow-md shadow-sky-500/20 transition flex items-center gap-1">
+          <div class="flex items-center gap-2 w-full sm:w-auto sm:self-center shrink-0">
+            <button id="settleUpActionBtn" class="flex-1 sm:flex-none justify-center text-sm font-bold px-6 min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white shadow-md shadow-sky-500/20 transition flex items-center gap-1">
               <span>Settle Up</span>
             </button>
           </div>
@@ -329,6 +326,7 @@
       </div>
     
       </div>
+     </div>
     </div>
   </header>
 
@@ -1824,6 +1822,12 @@
             });
             panel.classList.remove('hidden');
             setTabActive(btn, true);
+            const hd = document.getElementById('heroDetails');
+            if (hd && !hd.classList.contains('hidden')) {
+              hd.classList.add('hidden');
+              const ht = document.getElementById('heroToggleBtn'); if (ht) ht.setAttribute('aria-expanded', 'false');
+              const hc = document.getElementById('heroChevron'); if (hc) hc.style.transform = '';
+            }
             if (fabWrap) fabWrap.classList.toggle('hidden', panel !== this.panelInventory);
             window.scrollTo({ top: 0 });
           });
@@ -1928,7 +1932,7 @@
         });
 
         // Toggle Math Breakdown Drawer
-        this.elToggleMathBreakdownBtn.addEventListener('click', () => {
+        if (this.elToggleMathBreakdownBtn) this.elToggleMathBreakdownBtn.addEventListener('click', () => {
           this.mathDrawerOpen = !this.mathDrawerOpen;
           if (this.mathDrawerOpen) {
             this.elMathBreakdownDrawer.classList.remove('hidden');
