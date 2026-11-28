@@ -363,22 +363,31 @@
         <input type="search" id="inventorySearchInput" placeholder="Search items, notes, platform, or who holds it..." class="w-full bg-slate-900 border border-slate-800 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition">
       </div>
 
-      <!-- Filters (left) and actions (right) on one row -->
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5" role="group" aria-label="Filter items">
-          <button id="filterAllItemsBtn" class="inv-filter px-3 min-h-[44px] rounded-full border border-sky-400 bg-sky-500/20 text-sky-200 text-xs font-semibold transition">All (<span id="countAll">0</span>)</button>
-          <button id="filterActiveItemsBtn" class="inv-filter px-3 min-h-[44px] rounded-full border border-slate-800 bg-slate-900 text-slate-300 text-xs font-semibold transition"><span class="lbl-active">Active</span> (<span id="countActive">0</span>)</button>
-          <button id="filterSoldItemsBtn" class="inv-filter px-3 min-h-[44px] rounded-full border border-slate-800 bg-slate-900 text-slate-300 text-xs font-semibold transition"><span class="lbl-done">Sold</span> (<span id="countSold">0</span>)</button>
+      <!-- Filter (one dropdown) and two large action buttons -->
+      <div class="space-y-2">
+        <div class="relative">
+          <button id="filterMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" class="w-full flex items-center justify-between gap-2 px-4 min-h-[48px] rounded-xl border border-slate-800 bg-slate-900 text-slate-200 text-sm font-semibold">
+            <span class="flex items-center gap-2 min-w-0">
+              <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"></path></svg>
+              <span id="filterMenuLabel" class="truncate">All (0)</span>
+            </span>
+            <svg id="filterMenuChevron" class="w-4 h-4 shrink-0 text-slate-400 transition-transform" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"></path></svg>
+          </button>
+          <div id="filterMenu" class="hidden absolute left-0 right-0 top-full mt-1.5 z-30 p-1.5 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl space-y-1" role="group" aria-label="Filter items">
+            <button id="filterAllItemsBtn" type="button" class="inv-filter w-full text-left px-4 min-h-[46px] rounded-lg bg-sky-500/20 text-sky-200 text-sm font-semibold transition">All (<span id="countAll">0</span>)</button>
+            <button id="filterActiveItemsBtn" type="button" class="inv-filter w-full text-left px-4 min-h-[46px] rounded-lg text-slate-300 text-sm font-semibold transition"><span class="lbl-active">Active</span> (<span id="countActive">0</span>)</button>
+            <button id="filterSoldItemsBtn" type="button" class="inv-filter w-full text-left px-4 min-h-[46px] rounded-lg text-slate-300 text-sm font-semibold transition"><span class="lbl-done">Sold</span> (<span id="countSold">0</span>)</button>
+          </div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <label id="batchHaulLabel" class="bb-action" for="batchHaulPhotoInput" title="Batch Haul Scan" aria-label="Batch Haul Scan">
-            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"></path></svg>
-            <span class="hidden min-[560px]:inline">Batch Haul Scan</span>
+        <div class="flex items-stretch gap-2">
+          <label id="batchHaulLabel" class="bb-action flex-1" for="batchHaulPhotoInput" title="Batch Haul Scan" aria-label="Batch Haul Scan" style="min-height:52px">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"></path></svg>
+            <span>Batch Haul Scan</span>
             <input type="file" id="batchHaulPhotoInput" accept="image/*" class="hidden">
           </label>
-          <button id="openAddItemModalBtn" type="button" class="bb-action" title="Add Item" aria-label="Add Item">
-            <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"></path></svg>
-            <span id="addItemBtnLabel" class="hidden min-[560px]:inline">Add Item</span>
+          <button id="openAddItemModalBtn" type="button" class="bb-action flex-1" title="Add Item" aria-label="Add Item" style="min-height:52px">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"></path></svg>
+            <span id="addItemBtnLabel">Add Item</span>
           </button>
         </div>
       </div>
@@ -992,6 +1001,15 @@
             <div class="text-[11px] text-slate-400">Chimes on scans and settlements</div>
           </div>
           <button type="button" id="toggleSoundBtn" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border transition shrink-0">On</button>
+        </div>
+
+        <label class="block text-xs font-semibold text-slate-300 pt-2">Your Data</label>
+        <div class="p-2.5 rounded-xl bg-slate-950 border border-rose-500/30 flex items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-white">Delete my data</div>
+            <div class="text-[11px] text-slate-400">Erases every project, photo and your profile from this phone.</div>
+          </div>
+          <button type="button" id="deleteMyDataBtn" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-rose-500/50 bg-rose-500/10 text-rose-400 shrink-0">Delete</button>
         </div>
       </div>
 
@@ -1673,6 +1691,7 @@
       }
 
       saveState(skipRemotePush = false) {
+        if (this.__skipSave) return;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
         } catch (e) {
@@ -1963,6 +1982,30 @@
         }, 2600);
       }
 
+      deleteMyData() {
+        this.showConfirm('Delete all my data?', 'This erases every project, item, expense, photo and your profile from this phone. It cannot be undone. Projects you share with partners stay on your partners\' phones. Export a CSV first if you want a copy.', () => {
+          setTimeout(() => {
+            this.showConfirm('Really delete everything?', 'Last chance. All Business Buddies data on this phone will be erased now.', async () => {
+              // Keep only the trial clock, paid flag and anonymous install id so deleting data cannot reset a trial or the AI usage count.
+              this.__skipSave = true; // nothing may write the data back while we erase it
+              const keep = new Set(['businessbuddies_trial_start', 'businessbuddies_tier', 'businessbuddies_install_id']);
+              try {
+                Object.keys(localStorage).filter(k => k.startsWith('businessbuddies_') && !keep.has(k)).forEach(k => localStorage.removeItem(k));
+              } catch (e) {}
+              try { sessionStorage.clear(); } catch (e) {}
+              try {
+                await new Promise((resolve) => {
+                  const req = indexedDB.deleteDatabase('businessbuddies_media_db');
+                  req.onsuccess = req.onerror = req.onblocked = () => resolve();
+                  setTimeout(resolve, 1500);
+                });
+              } catch (e) {}
+              window.location.reload();
+            }, true);
+          }, 150);
+        }, true);
+      }
+
       showConfirm(title, message, onConfirm, isDanger = false) {
         this.dialogTitle.textContent = title;
         this.dialogMessage.textContent = message;
@@ -2224,6 +2267,9 @@
           this.showToast(shared ? `Sent $${customAmt.toFixed(2)} for ${meId === math.payer.id ? math.payee.name : math.payer.name} to confirm` : `Recorded $${customAmt.toFixed(2)} via ${method}`);
         });
 
+        const delBtn = document.getElementById('deleteMyDataBtn');
+        if (delBtn) delBtn.addEventListener('click', () => this.deleteMyData());
+
         // Inventory filters
         const filters = [
           { btn: this.filterAllItemsBtn, type: 'all' },
@@ -2234,12 +2280,31 @@
           btn.addEventListener('click', () => {
             this.currentFilter = type;
             filters.forEach(f => {
-              f.btn.className = 'inv-filter px-3 min-h-[44px] rounded-full border border-slate-800 bg-slate-900 text-slate-300 text-xs font-semibold transition';
+              f.btn.className = 'inv-filter w-full text-left px-4 min-h-[46px] rounded-lg text-slate-300 text-sm font-semibold transition';
             });
-            btn.className = 'inv-filter px-3 min-h-[44px] rounded-full border border-sky-400 bg-sky-500/20 text-sky-200 text-xs font-semibold transition';
+            btn.className = 'inv-filter w-full text-left px-4 min-h-[46px] rounded-lg bg-sky-500/20 text-sky-200 text-sm font-semibold transition';
             this.renderInventory();
+            this.closeFilterMenu();
           });
         });
+        const fmBtn = document.getElementById('filterMenuBtn');
+        const fmMenu = document.getElementById('filterMenu');
+        this.closeFilterMenu = () => {
+          if (!fmMenu) return;
+          fmMenu.classList.add('hidden');
+          fmBtn.setAttribute('aria-expanded', 'false');
+          const ch = document.getElementById('filterMenuChevron'); if (ch) ch.style.transform = '';
+        };
+        if (fmBtn && fmMenu) {
+          fmBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const open = fmMenu.classList.contains('hidden');
+            fmMenu.classList.toggle('hidden', !open);
+            fmBtn.setAttribute('aria-expanded', String(open));
+            const ch = document.getElementById('filterMenuChevron'); if (ch) ch.style.transform = open ? 'rotate(180deg)' : '';
+          });
+          document.addEventListener('click', (e) => { if (!fmMenu.contains(e.target)) this.closeFilterMenu(); });
+        }
 
         // Add Item Modal
         const openItemModal = () => {
@@ -3054,7 +3119,7 @@
         const setTitle = async (t, msg, image) => {
           t = String(t).replace(/[\u201C\u201D"]/g, '').replace(/\s+/g, ' ').trim();
           this.itemInputTitle.value = t;
-          const st0 = document.getElementById('aiStatus'); if (st0) st0.textContent = 'Barcode matched. Estimating a price... (app v45)';
+          const st0 = document.getElementById('aiStatus'); if (st0) st0.textContent = 'Barcode matched. Estimating a price... (app v46)';
           this.updateCompsLink && this.updateCompsLink();
           this.showToast(msg || ('Found: ' + t), 'Done');
           // Product picture from the database, only when the user has not added their own
@@ -4667,6 +4732,11 @@
         this.countActive.textContent = countActive;
         this.countSold.textContent = countSold;
         this.tabCountInventory.textContent = countActive;
+        const fml = document.getElementById('filterMenuLabel');
+        if (fml) {
+          const src = { all: this.filterAllItemsBtn, active: this.filterActiveItemsBtn, sold: this.filterSoldItemsBtn }[this.currentFilter];
+          fml.textContent = src ? src.textContent.replace(/\s+/g, ' ').trim() : (this.currentFilter === 'aging' ? 'Listed 30+ days' : 'All (' + countAll + ')');
+        }
 
         let filtered = items;
         if (this.currentFilter === 'active') filtered = items.filter(i => i.status === 'active');
@@ -5229,7 +5299,7 @@
         const aging = document.getElementById('agingInsightBtn');
         if (aging && d.old30) aging.addEventListener('click', () => {
           this.currentFilter = 'aging';
-          [this.filterAllItemsBtn, this.filterActiveItemsBtn, this.filterSoldItemsBtn].forEach(b => { b.className = 'inv-filter px-3 min-h-[44px] rounded-full border border-slate-800 bg-slate-900 text-slate-300 text-xs font-semibold transition'; });
+          [this.filterAllItemsBtn, this.filterActiveItemsBtn, this.filterSoldItemsBtn].forEach(b => { b.className = 'inv-filter w-full text-left px-4 min-h-[46px] rounded-lg text-slate-300 text-sm font-semibold transition'; });
           this.tabInventoryBtn.click();
           this.renderInventory();
         });
