@@ -745,6 +745,36 @@ async function handleSync(request, env, url, ip) {
     return jsonResponse({ ok: true, code, ...publicRoomView(room, who.memberId), project: room.project });
   }
 
+  // ---- leave: this phone stops being a member and its personal data is wiped from the shared copy ----
+  if (path === '/sync/leave' && request.method === 'POST') {
+    if (who.legacy) return jsonResponse({ ok: true, left: false, note: 'Older shared project: nothing personal is stored for you.' });
+    const me = who.memberId;
+    const pname = clip((room.project.partners.find((p) => p.id === me) || {}).name, 30);
+    delete room.members[me];
+    const mine = (room.project.partners || []).find((p) => p && p.id === me);
+    if (mine) PAYMENT_FIELDS.forEach((f) => { if (f in mine) mine[f] = ''; }); // payment handles go, the name stays so the ledger still adds up
+    Object.keys(room.invites || {}).forEach((k) => { if (room.invites[k].partnerId === me) delete room.invites[k]; });
+    if (!Object.keys(room.members).length) {
+      await env.BB_SYNC_DB.delete(`room:${code}`);
+      return jsonResponse({ ok: true, left: true, deleted: true });
+    }
+    if (room.ownerId === me) room.ownerId = Object.keys(room.members)[0];
+    room.version += 1;
+    room.updatedAt = new Date().toISOString();
+    appendLog(room, me, [`${pname} left the project and their payment details were removed.`]);
+    await saveRoom(env, room);
+    return jsonResponse({ ok: true, left: true, deleted: false });
+  }
+
+  // ---- delete for everyone: only the partner who started sharing may erase the shared copy ----
+  if (path === '/sync/delete' && request.method === 'POST') {
+    if (!who.legacy && room.ownerId !== who.memberId) {
+      return jsonResponse({ error: 'Only the partner who started sharing can delete the shared copy for everyone. You can leave instead.' }, 403);
+    }
+    await env.BB_SYNC_DB.delete(`room:${code}`);
+    return jsonResponse({ ok: true, deleted: true });
+  }
+
   // ---- invite: make a one-time link for a partner slot (also used to recover a lost phone) ----
   if (path === '/sync/invite' && request.method === 'POST') {
     if (who.legacy) return jsonResponse({ error: 'This room was made by an older version. Create a new shared project to use invites.' }, 400);

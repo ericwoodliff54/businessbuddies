@@ -571,7 +571,8 @@
               <div class="flex flex-wrap justify-center sm:justify-start gap-2 pt-1">
                 <button type="button" id="syncNowBtn" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-bold transition">Sync Now</button>
                 <button type="button" id="copySyncTokenBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">Copy Invite Token</button>
-                <button type="button" id="unlinkSyncBtn" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[11px] font-semibold transition">Unlink</button>
+                <button type="button" id="unlinkSyncBtn" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[11px] font-semibold transition">Leave</button>
+                <button type="button" id="deleteSharedBtn" class="hidden px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[11px] font-semibold transition">Delete for everyone</button>
               </div>
             </div>
           </div>
@@ -1007,9 +1008,13 @@
         <div class="p-2.5 rounded-xl bg-slate-950 border border-rose-500/30 flex items-center justify-between gap-3">
           <div>
             <div class="font-bold text-white">Delete my data</div>
-            <div class="text-[11px] text-slate-400">Erases every project, photo and your profile from this phone.</div>
+            <div class="text-[11px] text-slate-400">Erases every project, photo and your profile from this phone and removes you from shared projects.</div>
           </div>
           <button type="button" id="deleteMyDataBtn" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-rose-500/50 bg-rose-500/10 text-rose-400 shrink-0">Delete</button>
+        </div>
+        <div class="flex items-center justify-center gap-4 pt-1 text-[11px]">
+          <a href="https://twinravensdigital.com/businessbuddies-privacy.html" target="_blank" rel="noopener" class="text-sky-400 underline">Privacy Policy</a>
+          <a href="https://twinravensdigital.com/businessbuddies-privacy.html#terms" target="_blank" rel="noopener" class="text-sky-400 underline">Terms of Use</a>
         </div>
       </div>
 
@@ -1982,11 +1987,25 @@
         }, 2600);
       }
 
+      async leaveSharedProject(proj, timeoutMs = 4000) {
+        try {
+          const workerUrl = this.getWorkerUrl();
+          if (!workerUrl || !proj.sync || !proj.sync.code || !proj.sync.memberId) return true;
+          const c = new AbortController(); const t = setTimeout(() => c.abort(), timeoutMs);
+          const res = await fetch(`${workerUrl}/sync/leave`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(proj.sync)), body: JSON.stringify({ code: proj.sync.code }), signal: c.signal });
+          clearTimeout(t);
+          if (res.ok) return true;
+          return res.status === 403 || res.status === 404; // already signed out or the room is gone: nothing left to remove
+        } catch (e) { return false; }
+      }
+
       deleteMyData() {
         this.showConfirm('Delete all my data?', 'This erases every project, item, expense, photo and your profile from this phone. It cannot be undone. Projects you share with partners stay on your partners\' phones. Export a CSV first if you want a copy.', () => {
           setTimeout(() => {
             this.showConfirm('Really delete everything?', 'Last chance. All Business Buddies data on this phone will be erased now.', async () => {
               // Keep only the trial clock, paid flag and anonymous install id so deleting data cannot reset a trial or the AI usage count.
+              const shared = (this.state.projects || []).filter(pr => pr.sync && pr.sync.memberId && !pr.sync.revoked);
+              if (shared.length) { this.showToast('Removing you from shared projects...'); await Promise.all(shared.map(pr => this.leaveSharedProject(pr, 5000))); }
               this.__skipSave = true; // nothing may write the data back while we erase it
               const keep = new Set(['businessbuddies_trial_start', 'businessbuddies_tier', 'businessbuddies_install_id']);
               try {
@@ -2660,10 +2679,38 @@
         if (this.unlinkSyncBtn) {
           this.unlinkSyncBtn.addEventListener('click', () => {
             const p = this.getActiveProject();
-            delete p.sync;
-            this.saveState(true);
-            this.renderSyncStatus();
-            this.showToast('Unlinked partner sync');
+            const shared = isSharedMember(p) && !p.sync.revoked;
+            this.showConfirm(shared ? 'Leave this shared project?' : 'Unlink this project?',
+              shared
+                ? 'You stop syncing with your partners and your payment details are removed from the shared copy. You keep your own copy of the project on this phone. Your partners keep the shared project and your name in its history.'
+                : 'This project stops syncing. Your data stays on this phone.',
+              async () => {
+                if (shared) { const ok = await this.leaveSharedProject(p, 8000); if (!ok) this.showToast('Could not reach the server, so it was only unlinked here', 'Warning'); }
+                delete p.sync;
+                this.saveState(true);
+                this.renderSyncStatus();
+                this.showToast(shared ? 'You left the shared project' : 'Unlinked partner sync');
+              }, true);
+          });
+        }
+        const delSharedBtn = document.getElementById('deleteSharedBtn');
+        if (delSharedBtn) {
+          delSharedBtn.addEventListener('click', () => {
+            const p = this.getActiveProject();
+            if (!(isSharedMember(p) && p.sync.ownerId === p.sync.memberId)) return;
+            this.showConfirm('Delete the shared copy for everyone?', 'This erases the shared project from the server and signs every partner out of it. Each partner keeps whatever copy is already on their own phone. It cannot be undone.', async () => {
+              try {
+                const res = await fetch(`${this.getWorkerUrl()}/sync/delete`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(p.sync)), body: JSON.stringify({ code: p.sync.code }) });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.ok) throw new Error(data.error || 'Could not delete');
+                delete p.sync;
+                this.saveState(true);
+                this.renderSyncStatus();
+                this.showToast('Shared copy deleted');
+              } catch (err) {
+                this.showToast('Not deleted: ' + err.message, 'Warning');
+              }
+            }, true);
           });
         }
 
@@ -3119,7 +3166,7 @@
         const setTitle = async (t, msg, image) => {
           t = String(t).replace(/[\u201C\u201D"]/g, '').replace(/\s+/g, ' ').trim();
           this.itemInputTitle.value = t;
-          const st0 = document.getElementById('aiStatus'); if (st0) st0.textContent = 'Barcode matched. Estimating a price... (app v46)';
+          const st0 = document.getElementById('aiStatus'); if (st0) st0.textContent = 'Barcode matched. Estimating a price... (app v48)';
           this.updateCompsLink && this.updateCompsLink();
           this.showToast(msg || ('Found: ' + t), 'Done');
           // Product picture from the database, only when the user has not added their own
@@ -3272,6 +3319,8 @@
               this.syncQrContainer.innerHTML = qr.createImgTag(4, 2);
             }
           }
+          const delShared = document.getElementById('deleteSharedBtn');
+          if (delShared) delShared.classList.toggle('hidden', !(shared && proj.sync.ownerId === proj.sync.memberId) || !!proj.sync.revoked);
           if (shared) this.renderSyncMembers(proj);
           else if (this.syncMembersList) this.syncMembersList.innerHTML = '<div class="text-[11px] text-amber-300 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30">This project uses the older shared-code sync, so changes are not tied to a person. Use Unlink, then Share this project to switch to personal sign-in.</div>';
         } else {
