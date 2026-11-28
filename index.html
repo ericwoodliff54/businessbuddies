@@ -3052,7 +3052,9 @@
 
       async lookupBarcodeTitle(code) {
         const setTitle = async (t, msg, image) => {
+          t = String(t).replace(/[\u201C\u201D"]/g, '').replace(/\s+/g, ' ').trim();
           this.itemInputTitle.value = t;
+          const st0 = document.getElementById('aiStatus'); if (st0) st0.textContent = 'Barcode matched. Estimating a price... (app v45)';
           this.updateCompsLink && this.updateCompsLink();
           this.showToast(msg || ('Found: ' + t), 'Done');
           // Product picture from the database, only when the user has not added their own

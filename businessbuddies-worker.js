@@ -382,24 +382,25 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
     // 3. Product UPC / EAN (general merchandise, then food/grocery)
     if (/^\d{8,14}$/.test(code)) {
       const save = async (payload, source) => {
-        if (payload.imageUrl) { payload.image = await fetchImageDataUrl(payload.imageUrl); }
+        if (payload.imageUrl) { payload.image = await fetchImageDataUrl(payload.imageUrl); trace.push(payload.image ? 'image ok' : 'image download failed'); }
+        else trace.push('database has no picture');
         delete payload.imageUrl;
         if (env.BB_CATALOG_DB) { const { image, ...cacheable } = payload; env.BB_CATALOG_DB.put(`barcode:${code}`, JSON.stringify(cacheable)).catch(() => {}); }
-        return jsonResponse({ found: true, ...payload, source });
+        return jsonResponse({ found: true, ...payload, source, ...(debug ? { trace } : {}) });
       };
       try {
-        const r = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`, { headers: { Accept: 'application/json' } });
+        const r = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code.length === 13 && code[0] === '0' ? code.slice(1) : code}`, { headers: { Accept: 'application/json' } });
         trace.push(`upcitemdb ${r.status}`);
         if (r.ok) {
           const d = await r.json();
           const it = d && Array.isArray(d.items) ? d.items[0] : null;
           if (it && it.title) {
-            return await save({ title: String(it.title).slice(0, 140), brand: String(it.brand || '').slice(0, 60), category: String(it.category || '').slice(0, 80), imageUrl: Array.isArray(it.images) ? it.images.find((u) => /^https:\/\//.test(u)) : '' }, 'upcitemdb');
+            return await save({ title: String(it.title).slice(0, 140), brand: String(it.brand || '').slice(0, 60), category: String(it.category || '').slice(0, 80), imageUrl: Array.isArray(it.images) ? it.images.map((u) => String(u).replace(/^http:\/\//, 'https://')).find((u) => /^https:\/\//.test(u)) : '' }, 'upcitemdb');
           }
         }
       } catch (e) { trace.push('upcitemdb error ' + String(e && e.message).slice(0, 60)); }
       try {
-        const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands,categories,image_front_url`, { headers: { 'User-Agent': 'BusinessBuddies/2.0' } });
+        const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code.length === 12 ? '0' + code : code}.json?fields=product_name,brands,categories,image_front_url`, { headers: { 'User-Agent': 'BusinessBuddies/2.0' } });
         trace.push(`openfoodfacts ${r.status}`);
         if (r.ok) {
           const d = await r.json();
