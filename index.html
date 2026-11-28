@@ -3075,10 +3075,11 @@
             const res = await fetch(`${workerUrl}/lookup-barcode?code=${encodeURIComponent(code)}`);
             if (res.ok) {
               const data = await res.json();
+              this.lastBarcodeTrace = Array.isArray(data.trace) ? data.trace.join(', ') : '';
               if (data.found && data.title) { await setTitle(data.title, null, data.image); return true; }
-            }
-          } catch {}
-        }
+            } else { this.lastBarcodeTrace = 'worker ' + res.status; }
+          } catch (e) { this.lastBarcodeTrace = 'worker unreachable'; }
+        } else { this.lastBarcodeTrace = 'no worker URL set'; }
         // Direct fallbacks when the worker is unset or unreachable
         if (/^(978|979)\d{10}$/.test(code) || /^\d{9}[0-9X]$/.test(code)) {
           try {
@@ -3104,7 +3105,7 @@
         this.itemInputTitle.placeholder = 'Item name';
         this.showToast(`Barcode ${code} not in database, type the name`, 'Photo');
         const st = document.getElementById('aiStatus');
-        if (st) st.textContent = `Barcode ${code}: no match. Type the name or snap a photo for AI.`;
+        if (st) st.textContent = `Barcode ${code}: no match${this.lastBarcodeTrace ? ' (' + this.lastBarcodeTrace + ')' : ''}. Type the name or snap a photo for AI.`;
         try { this.itemInputTitle.focus(); } catch {}
         return false;
       }

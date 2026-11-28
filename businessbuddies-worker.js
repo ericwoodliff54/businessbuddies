@@ -351,6 +351,8 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
     }
     const code = (url.searchParams.get('code') || '').replace(/[^0-9A-Za-z-]/g, '');
     if (!code) return jsonResponse({ found: false }, 400);
+    const trace = []; // shown on a miss so we can see which lookup said what
+    const debug = url.searchParams.get('debug') === '1';
 
     // 1. Optional KV cache check
     if (env.BB_CATALOG_DB) {
@@ -387,6 +389,7 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
       };
       try {
         const r = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`, { headers: { Accept: 'application/json' } });
+        trace.push(`upcitemdb ${r.status}`);
         if (r.ok) {
           const d = await r.json();
           const it = d && Array.isArray(d.items) ? d.items[0] : null;
@@ -394,9 +397,10 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
             return await save({ title: String(it.title).slice(0, 140), brand: String(it.brand || '').slice(0, 60), category: String(it.category || '').slice(0, 80), imageUrl: Array.isArray(it.images) ? it.images.find((u) => /^https:\/\//.test(u)) : '' }, 'upcitemdb');
           }
         }
-      } catch {}
+      } catch (e) { trace.push('upcitemdb error ' + String(e && e.message).slice(0, 60)); }
       try {
         const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands,categories,image_front_url`, { headers: { 'User-Agent': 'BusinessBuddies/2.0' } });
+        trace.push(`openfoodfacts ${r.status}`);
         if (r.ok) {
           const d = await r.json();
           const pr = d && d.status === 1 ? d.product : null;
@@ -411,17 +415,20 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
     // 4. Last resort: ask Gemini with Google Search which product owns this UPC (counts as one AI use)
     if (/^\d{8,14}$/.test(code) && env.GEMINI_API_KEY) {
       const capped = await countAiUse(request, env, ip);
+      if (capped) trace.push('ai cap reached');
       if (!capped) {
         const out = await askGemini(env, {
           prompt: `Search the web for the product with barcode (UPC/EAN) ${code}. Reply with ONLY the product name as sold (brand + product, under 90 characters). If you cannot find it with confidence, reply exactly UNKNOWN.`,
           temperature: 0, asText: true, grounded: true,
         });
+        trace.push(out.response ? 'gemini error ' + out.response.status : 'gemini ok');
         const t = (out.text || '').replace(/[\r\n]+/g, ' ').replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 120);
-        if (t && !/unknown/i.test(t)) return jsonResponse({ found: true, title: t, source: 'ai-search' });
+        if (t && !/unknown/i.test(t)) return jsonResponse({ found: true, title: t, source: 'ai-search', ...(debug ? { trace } : {}) });
       }
     }
 
-    return jsonResponse({ found: false, code });
+    if (!env.GEMINI_API_KEY) trace.push('no GEMINI_API_KEY');
+    return jsonResponse({ found: false, code, trace, v: 'bb-43' });
   }
 
   // --- PARTNER SYNC v2: one device = one partner (KV: BB_SYNC_DB) ---
