@@ -118,7 +118,10 @@ async function askGemini(env, { prompt, rawBase64, mimeType, temperature, asText
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
   try {
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+    // Google retires and renames models; try the newest first and fall through on 404.
+    // Set a GEMINI_MODEL variable on the worker to force one model.
+    const models = [env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-2.5-flash'].filter(Boolean);
+    const callModel = (model, withThinking) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
       signal: controller.signal,
@@ -128,10 +131,16 @@ async function askGemini(env, { prompt, rawBase64, mimeType, temperature, asText
         generationConfig: Object.assign(
           { temperature },
           (asText || grounded) ? {} : { responseMimeType: 'application/json' },
-          thinkingBudget !== undefined ? { thinkingConfig: { thinkingBudget } } : {}
+          (withThinking && thinkingBudget !== undefined) ? { thinkingConfig: { thinkingBudget } } : {}
         ),
       }),
     });
+    let res;
+    for (const model of models) {
+      res = await callModel(model, true);
+      if (res.status === 400 && thinkingBudget !== undefined) res = await callModel(model, false);
+      if (res.status !== 404) break;
+    }
     if (!res.ok) {
       const errText = await res.text();
       let why = errText.slice(0, 200);
