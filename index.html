@@ -1405,6 +1405,12 @@
       }
     };
 
+    // Today's date on the phone (YYYY-MM-DD). toISOString() is UTC and flips to tomorrow in the evening in US time zones.
+    function todayLocal() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+
     function compressImageFile(file, maxDim = 1200, quality = 0.82) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -2034,7 +2040,7 @@
               const newProj = {
                 id: 'proj_' + Date.now(),
                 name: name,
-                created: new Date().toISOString().split('T')[0],
+                created: todayLocal(),
                 partners: [
                   { id: 'p1', name: currentUser ? currentUser.name : 'Me', split: 100, color: 'sky', venmo: currentUser?.venmo || '' }
                 ],
@@ -2058,7 +2064,7 @@
             const newProj = {
               id: 'proj_' + Date.now(),
               name: name,
-              created: new Date().toISOString().split('T')[0],
+              created: todayLocal(),
               partners: (() => {
                 const me = this.getProfile();
                 return [
@@ -2136,7 +2142,7 @@
           }
           const entry = {
             id: 'set_' + Date.now(),
-            date: new Date().toISOString().split('T')[0],
+            date: todayLocal(),
             fromId: math.payer.id,
             toId: math.payee.id,
             from: math.payer.name,
@@ -2278,7 +2284,7 @@
               soldBy: null,
               collectedBy: null,
               status: 'active',
-              dateAdded: new Date().toISOString().split('T')[0],
+              dateAdded: todayLocal(),
               dateSold: null,
               photo: photoRef,
               notes
@@ -2310,7 +2316,7 @@
             item.collectedBy = this.soldInputCollectedBy.value;
             item.platform = this.soldInputPlatform.value;
             item.status = 'sold';
-            item.dateSold = new Date().toISOString().split('T')[0];
+            item.dateSold = todayLocal();
 
             this.saveState();
             this.markSoldModal.classList.add('hidden');
@@ -2428,7 +2434,7 @@
               paidBy,
               paidShares,
               category,
-              date: new Date().toISOString().split('T')[0],
+              date: todayLocal(),
               receiptPhoto
             });
             this.showToast('Logged expense of $' + amount.toFixed(2));
@@ -2436,7 +2442,7 @@
 
           this.saveState();
           if (this.receiptAutoImportInvCheck && this.receiptAutoImportInvCheck.checked && this.lastOcrLineItems.length > 0) {
-            const today = new Date().toISOString().split('T')[0];
+            const today = todayLocal();
             this.lastOcrLineItems.forEach((li, idx) => {
               const cost = Number(li.price) || 0;
               project.items.unshift({
@@ -2830,7 +2836,7 @@
         };
 
         const rows = [];
-        rows.push(['BusinessBuddies Project Export', project.name, new Date().toISOString().split('T')[0]]);
+        rows.push(['BusinessBuddies Project Export', project.name, todayLocal()]);
         rows.push(['Gross Sales (Net of Fees)', math.grossSales.toFixed(2), 'Total Expenses', math.totalExpenses.toFixed(2), 'Net Profit', math.netProfit.toFixed(2)]);
         rows.push([]);
 
@@ -2878,7 +2884,7 @@
         const a = document.createElement('a');
         const safeName = project.name.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '');
         a.href = url;
-        a.download = `BusinessBuddies_${safeName || 'Project'}_${new Date().toISOString().split('T')[0]}.csv`;
+        a.download = `BusinessBuddies_${safeName || 'Project'}_${todayLocal()}.csv`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -3800,7 +3806,7 @@
             throw new Error(data.error || 'No items detected in photo');
           }
           const project = this.getActiveProject();
-          const today = new Date().toISOString().split('T')[0];
+          const today = todayLocal();
           data.items.forEach((it, idx) => {
             project.items.unshift({
               id: 'item_' + Date.now() + '_' + idx,
@@ -4580,7 +4586,7 @@
                     paidBy: this.state.activeUserId,
                     paidShares: { [this.state.activeUserId]: feeLoss },
                     category: 'Return Fee',
-                    date: new Date().toISOString().split('T')[0],
+                    date: todayLocal(),
                     receiptPhoto: ''
                   });
                 }
@@ -4813,7 +4819,7 @@
         const net = (i) => (i.soldPrice || 0) - (i.platformFees || 0);
         const monthKey = (d) => String(d || '').slice(0, 7);
         const now = new Date();
-        const cur = now.toISOString().slice(0, 7);
+        const cur = todayLocal().slice(0, 7);
         const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
         const prev = prevDate.getFullYear() + '-' + String(prevDate.getMonth() + 1).padStart(2, '0');
         const month = (key) => {
