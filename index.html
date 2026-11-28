@@ -4413,6 +4413,13 @@
             .sort((a, b) => this.daysSince(b.dateAdded) - this.daysSince(a.dateAdded));
         }
         this.renderAgingBanner(this.currentFilter === 'aging');
+        if (this.searchQuery) {
+          const q = this.searchQuery;
+          const nameOf = (id) => ((project.partners.find(x => x.id === id) || {}).name || '').toLowerCase();
+          filtered = filtered.filter(i => [i.title, i.notes, i.platform, i.status === 'sold' ? 'sold' : 'for sale active',
+            nameOf(i.heldBy), nameOf(i.addedBy), String(i.targetPrice || ''), i.soldPrice != null ? String(i.soldPrice) : '']
+            .some(v => String(v || '').toLowerCase().includes(q)));
+        }
 
         this.inventoryContainer.innerHTML = '';
 
