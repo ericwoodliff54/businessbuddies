@@ -139,9 +139,12 @@ async function askGemini(env, { prompt, rawBase64, mimeType, temperature, asText
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
   try {
-    // Google retires and renames models; try the newest first and fall through on 404.
-    // Set a GEMINI_MODEL variable on the worker to force one model.
-    const models = [env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.5-flash', 'gemini-2.5-flash'].filter(Boolean);
+    // Google retires and renames models. GEMINI_MODEL is the one to use; if Google says it does not exist (404), the next
+    // name is tried. The backups are other cheap "lite" models, so a typo or a retired name cannot quietly move every scan
+    // to an expensive model. To allow other backups, set GEMINI_FALLBACK_MODELS to a comma-separated list.
+    const backups = String(env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite').split(',').map((m) => m.trim()).filter(Boolean);
+    const models = [...new Set([env.GEMINI_MODEL, ...backups].filter(Boolean))];
+    let usedModel = '';
     const callModel = (model, withThinking) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
@@ -158,6 +161,7 @@ async function askGemini(env, { prompt, rawBase64, mimeType, temperature, asText
     });
     let res;
     for (const model of models) {
+      usedModel = model;
       res = await callModel(model, true);
       if (res.status === 400 && thinkingBudget !== undefined) res = await callModel(model, false);
       if (res.status !== 404) break;
@@ -170,6 +174,8 @@ async function askGemini(env, { prompt, rawBase64, mimeType, temperature, asText
       return { response: jsonResponse({ error: `Gemini ${res.status}: ${why}`, detail: why }, 502) };
     }
     const data = await res.json();
+    // One log line per AI call (visible in the Cloudflare dashboard under Workers > Logs) so real token use and cost can be checked.
+    try { const u = data.usageMetadata || {}; console.log(JSON.stringify({ ai: usedModel, inTok: u.promptTokenCount, outTok: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), thinkTok: u.thoughtsTokenCount || 0 })); } catch {}
     const text = (data?.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('') || (asText ? '' : '{}');
     if (asText) return { text: text.trim() };
     const cleaned = text.replace(/^```json\s*|```$/g, '').trim();

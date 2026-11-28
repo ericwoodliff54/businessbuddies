@@ -45,3 +45,7 @@ curl -X POST https://YOUR-WORKER/admin/grant -H "X-Admin-Secret: YOUR_ADMIN_SECR
 - Every partner gets a **recovery code** when they join. It signs them back in on a new phone.
 - No recovery code? Another partner can request a **lost-phone reset**. It waits 48 hours, everyone sees it, and the partner it is about can cancel it.
 - Reversing a sale on a shared project needs the other partners' approval, and sold items cannot be deleted while the project is shared.
+
+## AI model
+
+Set the `GEMINI_MODEL` variable (for example `gemini-3.5-flash-lite`). If Google reports that model does not exist, the worker tries `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`; override that list with `GEMINI_FALLBACK_MODELS`. Each AI call writes one log line with the model and token counts, so you can check real cost in the Cloudflare dashboard.
