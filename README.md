@@ -2,22 +2,46 @@
 
 **Multi Partner Side Hustle Manager**
 
-A mobile-friendly project ledger and inventory tracking app for partners who flip thrift, buy storage units, and sell items across eBay, Facebook Marketplace, and private sales.
+A mobile-friendly project ledger and inventory tracking app for partners who flip thrift, buy storage units, and sell across eBay, Facebook Marketplace, and private sales.
 
-## 🚀 Live Demo & Setup via GitHub Pages
+## Files
 
-1. **Upload Files to GitHub**:
-   - In your repository (`https://github.com/ericwoodliff54/businessbuddies`), click **Add file** > **Upload files**.
-   - Drag and drop `index.html`, `manifest.json`, `sw.js`, and `logo.jpg`.
-   - Commit the changes to the `main` branch.
+| File | What it is |
+|---|---|
+| `index.html` | The whole app |
+| `sw.js` | Offline support (also saves the Tailwind, font and QR files after the first online launch) |
+| `manifest.json`, icons, `logo.jpg` | Install-to-home-screen files |
+| `businessbuddies-worker.js` | The Cloudflare Worker: AI scans, barcode lookup, partner sync, trial and subscription checks |
+| `wrangler.example.toml` | Example worker config (KV, Durable Object, secrets list) |
 
-2. **Enable GitHub Pages**:
-   - Go to your repository **Settings** tab.
-   - Click **Pages** in the left sidebar (under "Code and automation").
-   - Under **Build and deployment > Branch**, select `main` and `/ (root)`, then click **Save**.
-   - Within 1–2 minutes, your live app will be accessible at:
-     `https://ericwoodliff54.github.io/businessbuddies/`
+## App: GitHub Pages
 
-3. **Install on Phone (PWA)**:
-   - Open that URL in Safari (iOS) or Chrome (Android).
-   - Tap **Share** > **Add to Home Screen** to run it fullscreen just like a native app.
+1. Upload `index.html`, `sw.js`, `manifest.json`, the icon files and `logo.jpg` to the `main` branch.
+2. **Settings > Pages**: branch `main`, folder `/ (root)`. The app is then at `https://ericwoodliff54.github.io/businessbuddies/`.
+3. On a phone, open that URL and use **Share > Add to Home Screen**.
+
+## Worker: Cloudflare
+
+**One-time setup after this update** (the AI and sync routes refuse to run without it):
+
+1. Worker > **Settings > Variables and Secrets**: add a secret named `TOKEN_SECRET` with a long random value (for example the output of `openssl rand -hex 32`). Keep `GEMINI_API_KEY` as it is.
+2. Paste the new `businessbuddies-worker.js` into the worker and deploy.
+3. Optional but recommended: turn on the Durable Object so two phones can never overwrite each other. Copy `wrangler.example.toml` to `wrangler.toml`, put in your KV namespace id, and run `npx wrangler deploy`. Rooms already in KV move over by themselves the first time they are used.
+
+**How the trial and subscription work now.** The worker, not the phone, keeps each install's 14-day trial clock and paid status. After the trial the AI routes and anything that changes shared data return "trial ended"; viewing, exporting, leaving a project and recovering access stay open. The 300 AI scans a month are counted per install on the server, and only after Gemini answers.
+
+**Giving a tester (or yourself) paid access.** In the app, open the plan screen (the Trial/Pro pill) and copy the **Support ID**. Then, with `ADMIN_SECRET` set on the worker:
+
+```
+curl -X POST https://YOUR-WORKER/admin/grant -H "X-Admin-Secret: YOUR_ADMIN_SECRET" -d '{"installId":"SUPPORT-ID","days":365}'
+```
+
+`days: 0` takes access away again. When real subscriptions exist, RevenueCat calls `/revenuecat-webhook` and sets the same paid date (use each phone's Support ID as its RevenueCat app user id).
+
+## Partner sign-in
+
+- Each partner's phone holds its own key. The project owner invites partners who have not joined yet.
+- A partner who already has a phone cannot be replaced by anyone else's invite.
+- Every partner gets a **recovery code** when they join. It signs them back in on a new phone.
+- No recovery code? Another partner can request a **lost-phone reset**. It waits 48 hours, everyone sees it, and the partner it is about can cancel it.
+- Reversing a sale on a shared project needs the other partners' approval, and sold items cannot be deleted while the project is shared.

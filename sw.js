@@ -1,4 +1,4 @@
-const CACHE_NAME = 'businessbuddies-v50';
+const CACHE_NAME = 'businessbuddies-v51';
 const ASSETS = [
   './',
   './index.html',
@@ -11,9 +11,22 @@ const ASSETS = [
   './logo.jpg'
 ];
 
+// Files the app loads from other websites. They are saved the first time the phone is online so the app also opens offline.
+const CDN_URLS = [
+  'https://cdn.tailwindcss.com/3.4.17',
+  'https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/polyfill.min.js',
+  'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js',
+  'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap'
+];
+const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      // One missing file must not stop the whole app from installing, so each file is added on its own.
+      await Promise.allSettled(ASSETS.map((url) => cache.add(url)));
+      await Promise.allSettled(CDN_URLS.map((url) => cache.add(new Request(url, { mode: 'cors' }))));
+    })
   );
   self.skipWaiting();
 });
@@ -29,11 +42,15 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  const sameOrigin = url.origin === self.location.origin;
+  const isCdn = CDN_HOSTS.includes(url.hostname);
+  if (!sameOrigin && !isCdn) return; // the worker's API and everything else always goes straight to the network
 
-  const isHtmlNav =
+  const isHtmlNav = sameOrigin && (
     e.request.mode === 'navigate' ||
     (e.request.headers.get('accept') || '').includes('text/html') ||
-    e.request.url.endsWith('/index.html');
+    e.request.url.endsWith('/index.html'));
 
   if (isHtmlNav) {
     e.respondWith(
@@ -48,11 +65,27 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  if (isCdn) {
+    // Saved copy first (instant, works offline); a fresh copy is fetched in the background for next time.
+    e.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(e.request).then((cached) => {
+          const refresh = fetch(e.request).then((res) => {
+            if (res && (res.ok || res.type === 'opaque')) cache.put(e.request, res.clone());
+            return res;
+          }).catch(() => cached);
+          return cached || refresh;
+        })
+      )
+    );
+    return;
+  }
+
   e.respondWith(
     caches.match(e.request).then((cached) => {
       if (cached) return cached;
       return fetch(e.request).then((res) => {
-        if (res && res.status === 200 && e.request.url.startsWith(self.location.origin)) {
+        if (res && res.status === 200) {
           const clone = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
         }

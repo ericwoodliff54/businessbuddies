@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Business Buddies • Multi Partner Side Hustle Manager</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17" crossorigin="anonymous"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
   <style>
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -175,8 +175,8 @@
     body.light-mode #openAddItemModalBtn, body.light-mode #openAddItemModalBtn span { color: #ffffff !important; }
     body.light-mode .tab-ico span { color: #ffffff !important; }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/polyfill.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/polyfill.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin="anonymous"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-sky-500 selection:text-slate-950 pb-28">
 
@@ -318,6 +318,7 @@
 
   <!-- MAIN WRAPPER -->
   <main class="max-w-4xl mx-auto px-4 py-4 w-full flex-1 space-y-4">
+    <div id="demoBanner" class="hidden"></div>
 
     <!-- 2. NAVIGATION TABS (fixed bottom bar) -->
     <nav aria-label="Primary" class="fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800" style="padding-bottom: env(safe-area-inset-bottom, 0px)">
@@ -457,6 +458,13 @@
           </div>
         </div>
 
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="backupAllBtn" type="button" class="px-3 min-h-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">Back up everything</button>
+          <button id="restoreBackupBtn" type="button" class="px-3 min-h-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">Restore a backup</button>
+          <input type="file" id="restoreBackupInput" accept=".json,application/json" class="hidden">
+          <span class="text-[10px] text-slate-500">Saves every project and photo on this phone to one file.</span>
+        </div>
+
         <div id="ledgerPartnerCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <!-- Dynamically populated -->
         </div>
@@ -473,7 +481,7 @@
         <!-- Record-Keeping & Legal Disclaimer -->
         <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
           <strong class="text-slate-300">Record-Keeping Notice:</strong> BusinessBuddies is a personal cost-splitting and inventory calculator operated by Twin Ravens Digital LLC. It does not process payments, hold funds, or provide tax, legal, or accounting advice. Always verify AI receipt scans against original receipts.
-          <a href="https://privacy.twinravensdigital.com" target="_blank" rel="noopener" class="text-sky-400 underline ml-1">Privacy Policy</a>
+          <a href="https://twinravensdigital.com/businessbuddies-privacy.html" target="_blank" rel="noopener" class="text-sky-400 underline ml-1">Privacy Policy</a>
         </div>
 
         <!-- Historical Settlement Log -->
@@ -497,6 +505,7 @@
 
     <!-- ==================== TAB 4: PARTNERS & SPLITS ==================== -->
     <section id="panelPartners" class="hidden space-y-4">
+      <div id="resetBanner" class="hidden"></div>
       <div id="proposalBanner" class="hidden"></div>
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -558,7 +567,7 @@
         </div>
 
         <div id="manualJoinBox" class="hidden flex flex-col sm:flex-row gap-2">
-          <input type="text" id="manualJoinTokenInput" placeholder="Paste invite (BB_INVITE:BB-XXXXXX:...)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white mono placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+          <input type="text" id="manualJoinTokenInput" placeholder="Paste invite or recovery code (BB_INVITE:... / BB_RECOVER:...)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white mono placeholder-slate-500 focus:outline-none focus:border-indigo-500">
           <button type="button" id="submitManualJoinBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shrink-0">Join Ledger</button>
         </div>
 
@@ -577,6 +586,16 @@
             </div>
           </div>
           <div id="syncMembersList" class="space-y-2"></div>
+          <div id="recoveryBox" class="hidden p-3 rounded-xl bg-slate-950 border border-amber-500/40 space-y-2">
+            <div class="text-xs font-bold text-amber-300">Your recovery code</div>
+            <div class="text-[11px] text-slate-400">Save it somewhere safe, like Notes or a password manager. If you lose this phone, this is how you sign back in as yourself. Nobody else can sign in as you without it.</div>
+            <div id="recoveryText" class="hidden text-[11px] text-white mono break-all select-all"></div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="showRecoveryBtn" class="px-3 min-h-[36px] rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-[11px] font-bold transition">Show</button>
+              <button type="button" id="copyRecoveryBtn" class="px-3 min-h-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">Copy</button>
+              <button type="button" id="newRecoveryBtn" class="px-3 min-h-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">Make a new code</button>
+            </div>
+          </div>
           <div id="inviteBox" class="hidden p-3 rounded-xl bg-slate-950 border border-sky-500/40 space-y-2 text-center">
             <div id="inviteBoxTitle" class="text-xs font-semibold text-slate-200"></div>
             <div id="inviteQrContainer" class="bg-white p-2 rounded-lg inline-block"></div>
@@ -1028,7 +1047,7 @@
   <div id="profileModal" class="fixed inset-0 z-[70] bg-slate-950/90 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <form id="profileForm" class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
       <h3 id="profileModalTitle" class="text-base font-bold text-white">Set up your profile</h3>
-      <p id="profileModalIntro" class="text-xs text-slate-400">This is you on this phone. Partners see this name beside everything you add, sell or pay, and your payment handles are how they pay you. It stays on this phone.</p>
+      <p id="profileModalIntro" class="text-xs text-slate-400">This is you on this phone. Partners see this name beside everything you add, sell or pay, and your payment handles are how they pay you. They are shared with partners only on projects you choose to share.</p>
       <div>
         <label for="profileName" class="block text-xs font-semibold text-slate-300 mb-1">Your name *</label>
         <input id="profileName" type="text" required maxlength="40" autocomplete="given-name" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-sky-500">
@@ -1225,6 +1244,8 @@
     const AI_MONTHLY_CAP = 300;
 
     // Turns any text that came from a user, a partner's synced ledger, or the AI into plain text before it goes into innerHTML.
+    // Record ids are random so two phones can never make the same one.
+    const newId = (prefix) => prefix + '_' + ((window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, '').slice(0, 16) : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)));
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     // ---- Partner sync helpers ----
@@ -1310,11 +1331,12 @@
       projects: [
         {
           id: 'proj_1',
-          name: 'Unit #402 - Main St Storage',
+          demo: true,
+          name: 'Unit #402 - Main St Storage (sample)',
           created: '2026-11-01',
           partners: [
-            { id: 'p1', name: 'Alex', split: 50, venmo: 'alex-resell' },
-            { id: 'p2', name: 'Jordan', split: 50, venmo: 'jordan-flips' }
+            { id: 'p1', name: 'Alex', split: 50, venmo: '' },
+            { id: 'p2', name: 'Jordan', split: 50, venmo: '' }
           ],
           items: [
             {
@@ -1406,6 +1428,24 @@
         }
       ]
     };
+
+    // A brand-new copy of the sample project. Every install gets its own ids, so two people who both started from the sample
+    // can never be mistaken for the same project (or the same partner) when they share.
+    function freshDemoState() {
+      const s0 = JSON.parse(JSON.stringify(INITIAL_DEMO_STATE));
+      const pid = newId('proj');
+      const map = {};
+      s0.projects.forEach((pr) => {
+        pr.id = pid;
+        pr.demo = true;
+        pr.partners.forEach((pt) => { const n = newId('p'); map[pt.id] = n; pt.id = n; });
+        pr.items.forEach((it) => { ['addedBy', 'soldBy', 'collectedBy'].forEach((k) => { if (it[k] && map[it[k]]) it[k] = map[it[k]]; }); });
+        pr.expenses.forEach((ex) => { if (ex.paidBy && map[ex.paidBy]) ex.paidBy = map[ex.paidBy]; });
+      });
+      s0.activeProjectId = pid;
+      s0.activeUserId = map[s0.activeUserId] || Object.values(map)[0];
+      return s0;
+    }
 
     // --- INDEXEDDB PHOTO STORAGE & CANVAS COMPRESSION ---
     const MediaIDB = {
@@ -1532,6 +1572,8 @@
         this.getTierState(); // starts the trial clock on first launch
         this.renderTierPill();
         this.installReadOnlyGuards();
+        this.startSession();
+        try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} // ask the browser not to clear this app's data
       }
 
       // After the trial, anything that adds or changes records opens the paywall. Viewing, exporting and deleting stay open.
@@ -1626,7 +1668,7 @@
           if (proj.sync && proj.sync.memberId) mine = proj.partners.find(pt => pt.id === proj.sync.memberId);
           else if (previous) mine = proj.partners.find(pt => norm(pt.name) === norm(previous.name));
           else mine = proj.partners.find(pt => norm(pt.name) === norm(prof.name));
-          if (!mine && first && this.freshInstall && proj.id === (INITIAL_DEMO_STATE.projects[0] || {}).id && !(proj.sync && proj.sync.memberId)) {
+          if (!mine && first && this.freshInstall && proj.demo && !(proj.sync && proj.sync.memberId)) {
             mine = proj.partners.find(pt => pt.id === this.state.activeUserId) || proj.partners[0]; // the sample project becomes yours
           }
           if (!mine) return;
@@ -1683,6 +1725,8 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed.projects && parsed.projects.length > 0) {
+              // Older installs got a sample project with real-looking payment handles. Clear them so Settle Up can never open a payment to a stranger.
+              parsed.projects.forEach((pr) => (pr.partners || []).forEach((pt) => { if (pt && (pt.venmo === 'alex-resell' || pt.venmo === 'jordan-flips')) pt.venmo = ''; }));
               return parsed;
             }
           }
@@ -1692,7 +1736,7 @@
           try { localStorage.setItem(STORAGE_KEY + '_unreadable_' + Date.now(), raw); } catch (err) {}
           setTimeout(() => { try { this.showToast('Saved data could not be read. A copy was kept on this device.', 'Warning'); } catch (err) {} }, 2500);
         }
-        return JSON.parse(JSON.stringify(INITIAL_DEMO_STATE));
+        return freshDemoState();
       }
 
       saveState(skipRemotePush = false) {
@@ -1992,7 +2036,7 @@
           const workerUrl = this.getWorkerUrl();
           if (!workerUrl || !proj.sync || !proj.sync.code || !proj.sync.memberId) return true;
           const c = new AbortController(); const t = setTimeout(() => c.abort(), timeoutMs);
-          const res = await fetch(`${workerUrl}/sync/leave`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(proj.sync)), body: JSON.stringify({ code: proj.sync.code }), signal: c.signal });
+          const res = await this.workerFetch(`${workerUrl}/sync/leave`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(proj.sync)), body: JSON.stringify({ code: proj.sync.code }), signal: c.signal });
           clearTimeout(t);
           if (res.ok) return true;
           return res.status === 403 || res.status === 404; // already signed out or the room is gone: nothing left to remove
@@ -2007,7 +2051,7 @@
               const shared = (this.state.projects || []).filter(pr => pr.sync && pr.sync.memberId && !pr.sync.revoked);
               if (shared.length) { this.showToast('Removing you from shared projects...'); await Promise.all(shared.map(pr => this.leaveSharedProject(pr, 5000))); }
               this.__skipSave = true; // nothing may write the data back while we erase it
-              const keep = new Set(['businessbuddies_trial_start', 'businessbuddies_tier', 'businessbuddies_install_id']);
+              const keep = new Set(['businessbuddies_trial_start', 'businessbuddies_tier', 'businessbuddies_install_id', 'businessbuddies_token', 'businessbuddies_entitlement']);
               try {
                 Object.keys(localStorage).filter(k => k.startsWith('businessbuddies_') && !keep.has(k)).forEach(k => localStorage.removeItem(k));
               } catch (e) {}
@@ -2163,7 +2207,7 @@
             const currentUser = this.getProfile() || this.getActiveUser();
             this.showPrompt('Create Solo Project', 'Enter the name of your solo project:', 'Solo Flip #1', (name) => {
               const newProj = {
-                id: 'proj_' + Date.now(),
+                id: newId('proj'),
                 name: name,
                 type: document.getElementById('newProjectTypeSelect').value || 'resale',
                 created: todayLocal(),
@@ -2188,7 +2232,7 @@
         this.createNewProjectBtn.addEventListener('click', () => {
           this.showPrompt('Create Project', 'Enter the name of your new resale or storage project:', 'Summer Thrift Flip #2', (name) => {
             const newProj = {
-              id: 'proj_' + Date.now(),
+              id: newId('proj'),
               name: name,
               type: document.getElementById('newProjectTypeSelect').value || 'resale',
               created: todayLocal(),
@@ -2268,7 +2312,7 @@
             return;
           }
           const entry = {
-            id: 'set_' + Date.now(),
+            id: newId('set'),
             date: todayLocal(),
             fromId: math.payer.id,
             toId: math.payee.id,
@@ -2424,16 +2468,16 @@
             }
           } else {
             // New item
-            const newId = 'item_' + Date.now();
+            const newItemId = newId('item');
             let photoRef = '';
             if (rawPhoto && rawPhoto.startsWith('data:image/')) {
-              const key = 'item_' + newId;
+              const key = newItemId;
               photoRef = 'idb:' + key;
               this.photoCache.set(key, rawPhoto);
               MediaIDB.put(key, rawPhoto).catch(console.error);
             }
             const newItem = {
-              id: newId,
+              id: newItemId,
               title,
               targetPrice,
               cost,
@@ -2564,7 +2608,7 @@
           const paidBy = nonZeroIds.length === 1 ? nonZeroIds[0] : 'split_custom';
 
           const rawReceipt = this.receiptPreviewImg.src || '';
-          const targetId = editId || ('exp_' + Date.now());
+          const targetId = editId || (newId('exp'));
           let receiptPhoto = '';
           if (rawReceipt && rawReceipt.startsWith('data:image/')) {
             const key = 'exp_' + targetId;
@@ -2608,7 +2652,7 @@
             this.lastOcrLineItems.forEach((li, idx) => {
               const cost = Number(li.price) || 0;
               project.items.unshift({
-                id: 'item_' + Date.now() + '_' + idx,
+                id: newId('item'),
                 title: li.name,
                 targetPrice: cost > 0 ? Math.round(cost * 2 * 100) / 100 : 15.00,
                 cost: cost > 0 ? cost : null,
@@ -2693,6 +2737,14 @@
               }, true);
           });
         }
+        const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+        on('showRecoveryBtn', () => { this.recoveryShown = !this.recoveryShown; this.renderRecoveryBox(); });
+        on('copyRecoveryBtn', () => { const t = this.recoveryString(this.getActiveProject()); if (t) navigator.clipboard?.writeText(t).then(() => this.showToast('Recovery code copied. Paste it somewhere safe.')).catch(() => this.showToast('Copy not supported on this browser')); });
+        on('newRecoveryBtn', () => this.showConfirm('Make a new recovery code?', 'The old code stops working. Save the new one.', () => this.makeRecoveryCode(false), false));
+        on('backupAllBtn', () => this.backupEverything());
+        on('restoreBackupBtn', () => { const f = document.getElementById('restoreBackupInput'); if (f) f.click(); });
+        const restoreInput = document.getElementById('restoreBackupInput');
+        if (restoreInput) restoreInput.addEventListener('change', () => { const f = restoreInput.files && restoreInput.files[0]; restoreInput.value = ''; this.restoreBackupFile(f); });
         const delSharedBtn = document.getElementById('deleteSharedBtn');
         if (delSharedBtn) {
           delSharedBtn.addEventListener('click', () => {
@@ -2700,7 +2752,7 @@
             if (!(isSharedMember(p) && p.sync.ownerId === p.sync.memberId)) return;
             this.showConfirm('Delete the shared copy for everyone?', 'This erases the shared project from the server and signs every partner out of it. Each partner keeps whatever copy is already on their own phone. It cannot be undone.', async () => {
               try {
-                const res = await fetch(`${this.getWorkerUrl()}/sync/delete`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(p.sync)), body: JSON.stringify({ code: p.sync.code }) });
+                const res = await this.workerFetch(`${this.getWorkerUrl()}/sync/delete`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(p.sync)), body: JSON.stringify({ code: p.sync.code }) });
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok || !data.ok) throw new Error(data.error || 'Could not delete');
                 delete p.sync;
@@ -2934,7 +2986,7 @@
               }
             } else {
               project.partners.push({
-                id: 'p_' + Date.now(),
+                id: newId('p'),
                 name,
                 split,
                 color,
@@ -3186,7 +3238,7 @@
         const workerUrl = this.getWorkerUrl();
         if (workerUrl) {
           try {
-            const res = await fetch(`${workerUrl}/lookup-barcode?code=${encodeURIComponent(code)}`);
+            const res = await this.workerFetch(`${workerUrl}/lookup-barcode?code=${encodeURIComponent(code)}`);
             if (res.ok) {
               const data = await res.json();
               this.lastBarcodeTrace = Array.isArray(data.trace) ? data.trace.join(', ') : '';
@@ -3245,9 +3297,9 @@
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 25000);
         try {
-          const res = await fetch(`${workerUrl}/audit-receipt`, {
+          const res = await this.workerFetch(`${workerUrl}/audit-receipt`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Install-Id': this.getInstallId() },
+            headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
             body: JSON.stringify({ imageBase64: imgData, mimeType: 'image/jpeg' })
           });
@@ -3304,7 +3356,7 @@
           this.syncLinkedBox.classList.remove('hidden');
           this.syncRoomCodeLabel.textContent = proj.sync.code;
           this.syncLastUpdatedLabel.textContent = proj.sync.revoked
-            ? 'Your access was reset. Ask a partner for a new invite.'
+            ? 'Your access was reset. Sign in again with your recovery code (Enter Code), or ask a partner for a lost-phone reset.'
             : (proj.sync.updatedAt
               ? `Last synced: ${new Date(proj.sync.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (v${proj.sync.version || 1})`
               : 'Synced');
@@ -3321,6 +3373,7 @@
           }
           const delShared = document.getElementById('deleteSharedBtn');
           if (delShared) delShared.classList.toggle('hidden', !(shared && proj.sync.ownerId === proj.sync.memberId) || !!proj.sync.revoked);
+          this.renderRecoveryBox();
           if (shared) this.renderSyncMembers(proj);
           else if (this.syncMembersList) this.syncMembersList.innerHTML = '<div class="text-[11px] text-amber-300 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30">This project uses the older shared-code sync, so changes are not tied to a person. Use Unlink, then Share this project to switch to personal sign-in.</div>';
         } else {
@@ -3352,12 +3405,29 @@
               <div class="text-[10px] ${claimed ? 'text-slate-400' : 'text-amber-300'}">${claimed ? 'Joined' : 'Has not joined yet'}</div>
             </div>`;
           if (pt.id !== me) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'invite-btn shrink-0 px-3 min-h-[36px] rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-bold transition';
-            btn.textContent = claimed ? 'New phone' : 'Invite';
-            btn.addEventListener('click', () => this.inviteForPartner(pt));
-            row.appendChild(btn);
+            const iAmOwner = proj.sync.ownerId === me;
+            const reset = proj.sync.reset;
+            const aboutThis = !!(reset && reset.partnerId === pt.id);
+            const ready = aboutThis && Date.parse(reset.readyAt) <= Date.now();
+            const addBtn = (label, handler) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'invite-btn shrink-0 px-3 min-h-[36px] rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-bold transition';
+              btn.textContent = label;
+              btn.addEventListener('click', handler);
+              row.appendChild(btn);
+            };
+            if (!claimed) {
+              if (iAmOwner) addBtn('Invite', () => this.inviteForPartner(pt));
+            } else if (aboutThis) {
+              const note = document.createElement('div');
+              note.className = 'text-[10px] text-amber-300';
+              note.textContent = ready ? 'New-phone reset is ready.' : 'New-phone reset on hold until ' + new Date(reset.readyAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+              row.firstElementChild.appendChild(note);
+              if (reset.by === me && ready) addBtn('Create invite', () => this.inviteForPartner(pt));
+            } else if (!reset) {
+              addBtn('Lost phone?', () => this.requestReset(pt));
+            }
           }
           this.syncMembersList.appendChild(row);
         });
@@ -3371,6 +3441,8 @@
           code: prev.code || data.code,
           secret: prev.secret,
           memberId: prev.memberId,
+          recovery: prev.recovery,
+          reset: data.reset !== undefined ? data.reset : (prev.reset || null),
           ownerId: data.ownerId || prev.ownerId,
           version: data.version,
           updatedAt: data.updatedAt,
@@ -3401,18 +3473,19 @@
         const me = this.getActiveUser();
         const cleanProj = syncView(proj);
         try {
-          const res = await fetch(`${workerUrl}/sync/create`, {
+          const res = await this.workerFetch(`${workerUrl}/sync/create`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ project: cleanProj, ownerId: me.id })
           });
           const data = await res.json();
           if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to create sync room');
-          proj.sync = { code: data.code, secret: data.memberKey, memberId: data.memberId, ownerId: data.memberId, version: data.version, updatedAt: data.updatedAt, base: cleanProj, members: {}, log: [], proposal: null };
+          proj.sync = { code: data.code, secret: data.memberKey, recovery: data.recoveryCode, memberId: data.memberId, ownerId: data.memberId, version: data.version, updatedAt: data.updatedAt, base: cleanProj, members: {}, log: [], proposal: null, reset: null };
           this.saveState(true);
           this.renderAll();
           this.showToast(`Shared as ${me.name}. Now invite your partners.`);
           this.pullActiveProjectSync(true);
+          this.revealRecovery();
         } catch (err) {
           this.showToast('Sync error: ' + err.message);
         }
@@ -3425,7 +3498,7 @@
         const claimed = !!(proj.sync.members && proj.sync.members[partner.id] && proj.sync.members[partner.id].claimed);
         const go = async () => {
           try {
-            const res = await fetch(`${workerUrl}/sync/invite`, {
+            const res = await this.workerFetch(`${workerUrl}/sync/invite`, {
               method: 'POST',
               headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(proj.sync)),
               body: JSON.stringify({ code: proj.sync.code, partnerId: partner.id })
@@ -3450,7 +3523,7 @@
           }
         };
         if (claimed) {
-          this.showConfirm('Sign in on a new phone?', `${partner.name} will be signed out of their current phone as soon as the new invite is used. This is recorded in the activity feed for everyone.`, go, false);
+          this.showConfirm('Sign them in on a new phone?', `${partner.name} will be signed out of their current phone as soon as this invite is used. This is recorded in the activity feed for everyone.`, go, false);
         } else {
           go();
         }
@@ -3464,25 +3537,40 @@
           return;
         }
         const raw = (rawInput || '').trim();
+        const recoverMatch = /^BB_RECOVER:([^:\s]+):([^:\s]+):(\S+)$/i.exec(raw);
         const isInvite = /^BB_INVITE:/i.test(raw);
-        const parts = raw.replace(/^BB_(SYNC|INVITE):/i, '').split(':');
-        if (parts.length !== 2 || !parts[0] || !parts[1]) {
-          this.showToast('Invalid invite. It should look like BB_INVITE:BB-XXXXXX:...');
-          return;
+        let code = '', secret = '';
+        if (recoverMatch) {
+          code = recoverMatch[1].trim().toUpperCase();
+        } else {
+          const parts = raw.replace(/^BB_(SYNC|INVITE):/i, '').split(':');
+          if (parts.length !== 2 || !parts[0] || !parts[1]) {
+            this.showToast('Invalid invite. It should look like BB_INVITE:BB-XXXXXX:... or BB_RECOVER:...');
+            return;
+          }
+          code = parts[0].trim().toUpperCase();
+          secret = parts[1].trim();
         }
-        const code = parts[0].trim().toUpperCase();
-        const secret = parts[1].trim();
         try {
           let data, sync;
-          if (isInvite) {
-            const res = await fetch(`${workerUrl}/sync/claim`, {
+          if (recoverMatch) {
+            const res = await this.workerFetch(`${workerUrl}/sync/recover`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ code, partnerId: recoverMatch[2], recoveryCode: recoverMatch[3] })
+            });
+            data = await res.json();
+            if (!res.ok || !data.ok || !data.project) throw new Error(data.error || 'Could not sign you back in');
+            sync = { code, secret: data.memberKey, memberId: data.memberId, recovery: data.recoveryCode };
+          } else if (isInvite) {
+            const res = await this.workerFetch(`${workerUrl}/sync/claim`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ code, token: secret })
             });
             data = await res.json();
             if (!res.ok || !data.ok || !data.project) throw new Error(data.error || 'Could not join');
-            sync = { code, secret: data.memberKey, memberId: data.memberId };
+            sync = { code, secret: data.memberKey, memberId: data.memberId, recovery: data.recoveryCode };
           } else {
             const res = await this.syncPullRequest(workerUrl, { code, secret });
             data = await res.json();
@@ -3490,8 +3578,21 @@
             sync = { code, secret };
           }
           const incoming = sanitizeProject(data.project);
-          const idx = this.state.projects.findIndex(p => p.id === incoming.id);
-          // If this phone already has a copy of the project, keep anything that only exists here and let the shared copy win ties.
+          let idx = this.state.projects.findIndex(p => p.id === incoming.id);
+          if (idx >= 0) {
+            const local = this.state.projects[idx];
+            const sameRoom = !!(local.sync && local.sync.code === code);
+            if (!sameRoom) {
+              if (local.sync && local.sync.code) throw new Error('This phone already has a different shared project with the same ID. Leave that one first.');
+              // A different project on this phone happens to have the same id (for example both partners started from the sample).
+              // It is not the partner's project, so it is kept as its own project and never merged into the shared one.
+              if (this.state.activeProjectId === local.id) this.state.activeProjectId = '';
+              local.id = newId('proj');
+              local.name = String(local.name || 'Project') + ' (your own copy)';
+              idx = -1;
+            }
+          }
+          // Re-joining the same shared project: keep anything that only exists here and let the shared copy win ties.
           const merged = idx >= 0 ? mergeProjects(null, syncView(this.state.projects[idx]), incoming, false) : incoming;
           const needsPush = idx >= 0 && stable(merged) !== stable(incoming);
           merged.sync = this.buildSync(sync, data, cloneJson(incoming));
@@ -3501,7 +3602,8 @@
           this.saveState(true);
           this.renderAll();
           const who = sync.memberId ? (merged.partners.find(x => x.id === sync.memberId) || {}).name : '';
-          this.showToast(who ? `Joined as ${who}` : `Joined synced ledger ${code}!`);
+          this.showToast(recoverMatch ? `Signed back in${who ? ' as ' + who : ''}. Your old phone was signed out.` : (who ? `Joined as ${who}` : `Joined synced ledger ${code}!`));
+          if (sync.recovery) this.revealRecovery();
           if (needsPush) {
             localStorage.setItem('businessbuddies_pending_sync', '1');
             this.pushActiveProjectSync(true);
@@ -3514,10 +3616,10 @@
       async syncPullRequest(workerUrl, sync) {
         const url = `${workerUrl}/sync/pull?code=${encodeURIComponent(sync.code)}`;
         try {
-          return await fetch(url, { headers: syncHeaders(sync) });
+          return await this.workerFetch(url, { headers: syncHeaders(sync) });
         } catch (e) {
           if (sync.memberId) throw e;
-          return await fetch(`${url}&secret=${encodeURIComponent(sync.secret)}`); // very old workers only
+          return await this.workerFetch(`${url}&secret=${encodeURIComponent(sync.secret)}`); // very old workers only
         }
       }
 
@@ -3526,7 +3628,7 @@
           proj.sync.revoked = true;
           this.saveState(true);
           this.renderSyncStatus();
-          this.showToast(message || 'Your access to this project was reset. Ask a partner for a new invite.', 'Warning');
+          this.showToast(message || 'Your access to this project was reset. Sign in again with your recovery code.', 'Warning');
         }
       }
 
@@ -3540,7 +3642,7 @@
           if (res.status === 403 && data.code === 'auth') { this.markAccessLost(proj, data.error); return; }
           if (!res.ok || !data.ok || !data.project) throw new Error(data.error || 'Pull failed');
           const me = proj.sync.memberId;
-          const metaBefore = stable([proj.sync.members, (proj.sync.log || []).length, proj.sync.proposal]);
+          const metaBefore = stable([proj.sync.members, (proj.sync.log || []).length, proj.sync.proposal, proj.sync.reset]);
           const seen = new Set((proj.sync.log || []).map(e => e.id));
           const fresh = (data.log || []).filter(e => !seen.has(e.id) && e.by !== me);
           const hadProposal = proj.sync.proposal ? proj.sync.proposal.id : null;
@@ -3570,8 +3672,9 @@
             proj.sync.members = data.members || proj.sync.members;
             proj.sync.log = data.log || proj.sync.log;
             proj.sync.proposal = data.proposal || null;
+            proj.sync.reset = data.reset || null;
             if (data.ownerId) proj.sync.ownerId = data.ownerId;
-            if (stable([proj.sync.members, (proj.sync.log || []).length, proj.sync.proposal]) !== metaBefore) {
+            if (stable([proj.sync.members, (proj.sync.log || []).length, proj.sync.proposal, proj.sync.reset]) !== metaBefore) {
               this.saveState(true);
               this.renderAll();
               rendered = true;
@@ -3582,14 +3685,47 @@
           const prop = data.proposal;
           if (prop && prop.id !== hadProposal && prop.by !== me) {
             const who = (proj.partners.find(x => x.id === prop.by) || {}).name || 'A partner';
-            this.showToast(`${who} proposed a new split. Review it in Partners.`, 'Warning');
+            this.showToast(prop.kind === 'reverse' ? `${who} asked to reverse a sale. Review it in Partners.` : `${who} proposed a new split. Review it in Partners.`, 'Warning');
           }
+          if (isSharedMember(proj) && !proj.sync.recovery && !proj.sync.revoked) this.makeRecoveryCode(true);
         } catch (err) {
           if (!silent) this.showToast('Sync pull failed: ' + err.message);
         }
       }
 
-      // The worker refused a change (for example someone tried to put money in another partner's name). Drop it and show the shared copy.
+      // The worker refused some of this phone's changes (for example putting money in another partner's name). Only the refused
+      // records go back to the shared copy; every other edit made on this phone is kept and sent again.
+      dropRefusedChanges(proj, data, attempt) {
+        const refs = Array.isArray(data.refs) ? data.refs : ['*'];
+        if (!refs.length || refs.includes('*') || !data.project) { this.adoptSharedCopy(proj, data); return false; }
+        const remote = sanitizeProject(data.project);
+        const merged = syncView(proj);
+        const lists = { item: 'items', expense: 'expenses', settlement: 'settlements' };
+        refs.forEach((ref) => {
+          if (ref === 'partners') { merged.partners = cloneJson(remote.partners); return; }
+          const at = ref.indexOf(':');
+          const key = lists[ref.slice(0, at)];
+          const id = ref.slice(at + 1);
+          if (!key) return;
+          const arr = merged[key] = merged[key] || [];
+          const i = arr.findIndex(x => x && x.id === id);
+          const r = (remote[key] || []).find(x => x && x.id === id);
+          if (r && i >= 0) arr[i] = cloneJson(r);
+          else if (r) arr.push(cloneJson(r));
+          else if (i >= 0) arr.splice(i, 1);
+        });
+        merged.sync = this.buildSync(proj.sync, data, cloneJson(remote));
+        const idx = this.state.projects.findIndex(p => p.id === proj.id);
+        if (idx >= 0) this.state.projects[idx] = merged;
+        const stillDiffers = stable(syncView(merged)) !== stable(remote);
+        if (stillDiffers) localStorage.setItem('businessbuddies_pending_sync', '1'); else localStorage.removeItem('businessbuddies_pending_sync');
+        this.saveState(true);
+        this.renderAll();
+        if (stillDiffers && attempt < 3) setTimeout(() => this.pushActiveProjectSync(true, attempt + 1), 300);
+        return true;
+      }
+
+      // The worker refused the whole push. Drop it and show the shared copy.
       adoptSharedCopy(proj, data) {
         const remote = sanitizeProject(data.project);
         remote.sync = this.buildSync(proj.sync, data, cloneJson(remote));
@@ -3607,7 +3743,7 @@
         if (!workerUrl || !proj || !proj.sync || !proj.sync.code || !proj.sync.secret || proj.sync.revoked) return;
         const cleanProj = syncView(proj);
         try {
-          const res = await fetch(`${workerUrl}/sync/push`, {
+          const res = await this.workerFetch(`${workerUrl}/sync/push`, {
             method: 'POST',
             headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(proj.sync)),
             body: JSON.stringify({ code: proj.sync.code, baseVersion: proj.sync.version, project: cleanProj })
@@ -3615,10 +3751,11 @@
           const data = await res.json();
           if (res.status === 403 && data.code === 'auth') { this.markAccessLost(proj, data.error); return; }
           if (res.status === 403 && data.rejected && data.project) {
-            this.adoptSharedCopy(proj, data);
-            this.showToast('Not saved: ' + data.error, 'Warning');
+            const keptRest = this.dropRefusedChanges(proj, data, attempt);
+            this.showToast('Not saved: ' + data.error + (keptRest ? ' Your other changes were kept.' : ''), 'Warning');
             return;
           }
+          if (res.status === 400 && data.code === 'base') { this.showToast('Please refresh the app to the latest version, then try again.', 'Warning'); return; }
           if (res.status === 409 && data.conflict && data.project && attempt < 3) {
             // The partner pushed first. Merge their changes with ours instead of overwriting them, then push the result.
             const remote = sanitizeProject(data.project);
@@ -3642,7 +3779,16 @@
               if (data.proposalCreated || Math.abs(localSum - 100) <= 0.05) proj.partners = held.partners;
               proj.settlements = held.settlements;
               proj.sync.base = Object.assign(cloneJson(cleanProj), { partners: cloneJson(held.partners), settlements: cloneJson(held.settlements) });
-              if (data.proposalCreated) this.showToast('Split change sent to your partners for approval', 'Done');
+              // Records the worker kept at their old state while partners decide (for example a sale reversal) go back too.
+              (data.heldRefs || []).filter(r => r.startsWith('item:')).forEach((r) => {
+                const id = r.slice(5);
+                const theirs = (held.items || []).find(x => x && x.id === id);
+                const i = proj.items.findIndex(x => x && x.id === id);
+                const bi = (proj.sync.base.items || []).findIndex(x => x && x.id === id);
+                if (theirs && i >= 0) proj.items[i] = cloneJson(theirs);
+                if (theirs && bi >= 0) proj.sync.base.items[bi] = cloneJson(theirs);
+              });
+              if (data.proposalCreated) this.showToast(data.proposalKind === 'reverse' ? 'Sale reversal sent to your partners for approval' : 'Split change sent to your partners for approval', 'Done');
             }
             this.saveState(true);
             this.renderAll();
@@ -3670,6 +3816,216 @@
         });
       }
 
+      // ---- Recovery code, lost-phone reset, sample data, backups ----
+      recoveryString(proj) {
+        return (proj && proj.sync && proj.sync.recovery) ? `BB_RECOVER:${proj.sync.code}:${proj.sync.memberId}:${proj.sync.recovery}` : '';
+      }
+
+      revealRecovery() {
+        this.recoveryShown = true;
+        this.renderRecoveryBox();
+        this.showToast('Save your recovery code in the Partners tab. It signs you back in if you lose this phone.', 'Warning');
+      }
+
+      renderRecoveryBox() {
+        const box = document.getElementById('recoveryBox');
+        if (!box) return;
+        const proj = this.getActiveProject();
+        const show = isSharedMember(proj) && !proj.sync.revoked;
+        box.classList.toggle('hidden', !show);
+        if (!show) return;
+        const text = document.getElementById('recoveryText');
+        const has = !!proj.sync.recovery;
+        text.textContent = has ? this.recoveryString(proj) : 'No recovery code on this phone yet. Tap "Make a new code".';
+        text.classList.toggle('hidden', !this.recoveryShown);
+        document.getElementById('showRecoveryBtn').textContent = this.recoveryShown ? 'Hide' : 'Show';
+        document.getElementById('copyRecoveryBtn').classList.toggle('hidden', !has);
+      }
+
+      async makeRecoveryCode(silent = false) {
+        const proj = this.getActiveProject();
+        if (!isSharedMember(proj) || proj.sync.revoked) return;
+        this._recoveryAsked = this._recoveryAsked || {};
+        if (silent && this._recoveryAsked[proj.id]) return;
+        this._recoveryAsked[proj.id] = true;
+        try {
+          const res = await this.workerFetch(`${this.getWorkerUrl()}/sync/recovery`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(proj.sync)), body: JSON.stringify({ code: proj.sync.code }) });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || 'Could not make a recovery code');
+          proj.sync.recovery = data.recoveryCode;
+          this.saveState(true);
+          this.revealRecovery();
+        } catch (err) {
+          this._recoveryAsked[proj.id] = false;
+          if (!silent) this.showToast('Recovery code failed: ' + err.message, 'Warning');
+        }
+      }
+
+      applyRoomMeta(proj, data) {
+        proj.sync.members = data.members || proj.sync.members;
+        proj.sync.log = data.log || proj.sync.log;
+        proj.sync.proposal = data.proposal || null;
+        proj.sync.reset = data.reset || null;
+        if (data.ownerId) proj.sync.ownerId = data.ownerId;
+        if (data.version) proj.sync.version = Math.max(proj.sync.version || 0, data.version);
+        this.saveState(true);
+        this.renderAll();
+      }
+
+      requestReset(partner) {
+        const proj = this.getActiveProject();
+        if (!isSharedMember(proj)) return;
+        this.showConfirm('Sign ' + partner.name + ' in on a new phone?', `Only do this if ${partner.name} lost their phone and has no recovery code. Everyone sees the request, and it waits 48 hours so ${partner.name} can cancel it if it was not their idea. After that you can send them a one-time sign-in invite.`, async () => {
+          try {
+            const res = await this.workerFetch(`${this.getWorkerUrl()}/sync/reset`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(proj.sync)), body: JSON.stringify({ code: proj.sync.code, action: 'request', partnerId: partner.id }) });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.error || 'Could not start the reset');
+            this.applyRoomMeta(proj, data);
+            this.showToast('Reset requested. It is on hold for 48 hours.');
+          } catch (err) { this.showToast('Reset failed: ' + err.message, 'Warning'); }
+        }, false);
+      }
+
+      async cancelReset() {
+        const proj = this.getActiveProject();
+        if (!isSharedMember(proj)) return;
+        try {
+          const res = await this.workerFetch(`${this.getWorkerUrl()}/sync/reset`, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(proj.sync)), body: JSON.stringify({ code: proj.sync.code, action: 'cancel' }) });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || 'Could not cancel');
+          this.applyRoomMeta(proj, data);
+          this.showToast('Reset cancelled');
+        } catch (err) { this.showToast('Cancel failed: ' + err.message, 'Warning'); }
+      }
+
+      renderResetBanner() {
+        const el = document.getElementById('resetBanner');
+        if (!el) return;
+        const proj = this.getActiveProject();
+        const r = isSharedMember(proj) ? proj.sync.reset : null;
+        if (!r) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+        const me = proj.sync.memberId;
+        const nameOf = (id) => (proj.partners.find(x => x.id === id) || {}).name || 'A partner';
+        const when = new Date(r.readyAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+        const aboutMe = r.partnerId === me;
+        el.className = 'p-4 rounded-2xl ' + (aboutMe ? 'bg-rose-500/10 border border-rose-500/40' : 'bg-amber-500/10 border border-amber-500/40') + ' space-y-2';
+        el.innerHTML = `
+          <div class="text-xs font-bold ${aboutMe ? 'text-rose-300' : 'text-amber-300'}">${aboutMe ? esc(nameOf(r.by)) + ' asked to sign you in on a new phone' : esc(nameOf(r.by)) + ' asked to sign ' + esc(nameOf(r.partnerId)) + ' in on a new phone'}</div>
+          <div class="text-[11px] text-slate-300">${aboutMe ? 'If you did not ask for this, cancel it now. Otherwise this phone is signed out after ' + esc(when) + ' when the new phone is used.' : 'On hold until ' + esc(when) + ' so ' + esc(nameOf(r.partnerId)) + ' can object.'}</div>
+          ${(aboutMe || r.by === me) ? '<button type="button" id="cancelResetBtn" class="px-4 min-h-[40px] rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold">Cancel reset</button>' : ''}`;
+        const b = document.getElementById('cancelResetBtn');
+        if (b) b.addEventListener('click', () => this.cancelReset());
+      }
+
+      // The sample project is only there to look around in. It is labelled as sample data, and its partners cannot be paid.
+      renderDemoBanner() {
+        const el = document.getElementById('demoBanner');
+        if (!el) return;
+        const proj = this.getActiveProject();
+        if (!proj || !proj.demo) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+        el.className = 'p-3 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex flex-wrap items-center justify-between gap-2';
+        el.innerHTML = '<div class="text-[11px] text-slate-300 min-w-0 flex-1">This is sample data so you can look around. None of it is real.</div><button type="button" id="startFreshBtn" class="px-3 min-h-[36px] rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold transition">Start fresh</button>';
+        document.getElementById('startFreshBtn').addEventListener('click', () => this.startFresh());
+      }
+
+      startFresh() {
+        const proj = this.getActiveProject();
+        if (!proj || !proj.demo) return;
+        this.showConfirm('Start fresh?', 'This removes the sample items, expenses and partners so you can enter your own. You can add your partners again afterwards.', () => {
+          const me = this.getActiveUser();
+          proj.partners = [Object.assign({}, me, { split: 100 })];
+          proj.items = []; proj.expenses = []; proj.settlements = [];
+          proj.name = 'My first project';
+          proj.created = todayLocal();
+          delete proj.demo;
+          this.state.activeUserId = me.id;
+          this.saveState();
+          this.renderAll();
+          this.showToast('Fresh start. Add your first item or expense.');
+        }, false);
+      }
+
+      // Who may do what on a shared project (the worker enforces the same rules). Buttons for actions it would refuse are hidden.
+      otherClaimedCount(proj) {
+        const me = proj.sync.memberId;
+        return Object.keys(proj.sync.members || {}).filter(id => id !== me && proj.sync.members[id] && proj.sync.members[id].claimed).length;
+      }
+      canDeleteItem(item) {
+        const p = this.getActiveProject();
+        if (!isSharedMember(p)) return true;
+        if (item.addedBy !== p.sync.memberId) return false;
+        return !(item.status === 'sold' && this.otherClaimedCount(p) > 0);
+      }
+      canReverseSale(item) {
+        const p = this.getActiveProject();
+        if (!isSharedMember(p)) return true;
+        return item.soldBy === p.sync.memberId || item.collectedBy === p.sync.memberId;
+      }
+      canRemoveExpense(exp) {
+        const p = this.getActiveProject();
+        return !isSharedMember(p) || exp.paidBy === p.sync.memberId;
+      }
+
+      downloadFile(name, text, type) {
+        const blob = new Blob([text], { type });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      // One file with every project and every photo on this phone. Sign-in keys are left out on purpose, so a backup that gets
+      // shared or lost cannot be used to act as you in a shared project. To get back into one, use its invite or recovery code.
+      async backupEverything() {
+        try {
+          const state = cloneJson(this.state);
+          const keys = new Set();
+          const walk = (v) => {
+            if (typeof v === 'string') { if (v.startsWith('idb:')) keys.add(v.slice(4)); }
+            else if (Array.isArray(v)) v.forEach(walk);
+            else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+          };
+          walk(state);
+          const photos = {};
+          for (const k of keys) {
+            let data = this.photoCache.get(k) || '';
+            if (!data) { try { data = await MediaIDB.get(k); } catch (e) {} }
+            if (data) photos[k] = data;
+          }
+          state.projects.forEach((pr) => { if (pr.sync) pr.sync = { code: pr.sync.code, memberId: pr.sync.memberId, ownerId: pr.sync.ownerId }; });
+          const out = { format: 'businessbuddies-backup', version: 1, createdAt: new Date().toISOString(), profile: this.getProfile(), state, photos };
+          this.downloadFile(`BusinessBuddies_backup_${todayLocal()}.json`, JSON.stringify(out), 'application/json');
+          this.showToast('Backup saved. Keep the file somewhere safe.');
+        } catch (err) {
+          this.showToast('Backup failed: ' + err.message, 'Warning');
+        }
+      }
+
+      async restoreBackupFile(file) {
+        if (!file) return;
+        let data;
+        try { data = JSON.parse(await file.text()); } catch (e) { this.showToast('That file is not a Business Buddies backup.', 'Warning'); return; }
+        if (!data || data.format !== 'businessbuddies-backup' || !data.state || !Array.isArray(data.state.projects) || !data.state.projects.length) {
+          this.showToast('That file is not a Business Buddies backup.', 'Warning');
+          return;
+        }
+        const n = data.state.projects.length;
+        this.showConfirm('Restore this backup?', `This replaces everything on this phone with the backup (${n} project${n === 1 ? '' : 's'}, saved ${String(data.createdAt || '').slice(0, 10)}). A copy of what is here now is kept on this phone first. Shared projects come back unlinked: use your invite or recovery code to reconnect them.`, async () => {
+          try {
+            try { localStorage.setItem(STORAGE_KEY + '_before_restore', localStorage.getItem(STORAGE_KEY) || ''); } catch (e) {}
+            for (const [k, v] of Object.entries(data.photos || {})) { if (typeof v === 'string' && v.startsWith('data:image/')) await MediaIDB.put(k, v); }
+            this.__skipSave = true;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data.state));
+            if (data.profile && data.profile.name) localStorage.setItem(PROFILE_KEY, JSON.stringify(data.profile));
+            window.location.reload();
+          } catch (err) {
+            this.__skipSave = false;
+            this.showToast('Restore failed: ' + err.message, 'Warning');
+          }
+        }, true);
+      }
+
       renderProposalBanner() {
         if (!this.proposalBanner) return;
         const proj = this.getActiveProject();
@@ -3680,10 +4036,11 @@
         const mine = prop.by === me;
         const approved = !!(prop.approvals && prop.approvals[me]);
         this.proposalBanner.className = 'p-4 rounded-2xl bg-amber-500/10 border border-amber-500/40 space-y-2';
+        const isReverse = prop.kind === 'reverse';
         this.proposalBanner.innerHTML = `
-          <div class="text-xs font-bold text-amber-300">${mine ? 'Waiting for approval' : esc(byName) + ' wants to change the split'}</div>
+          <div class="text-xs font-bold text-amber-300">${mine ? 'Waiting for approval' : esc(byName) + (isReverse ? ' wants to reverse a sale' : ' wants to change the split')}</div>
           <div class="text-sm font-semibold text-white">${esc(prop.summary)}</div>
-          <div class="text-[11px] text-slate-400">Profit splits only change when every partner agrees.</div>
+          <div class="text-[11px] text-slate-400">${isReverse ? 'A sale is only undone when every partner agrees, because it changes who is holding the money.' : 'Profit splits only change when every partner agrees.'}</div>
           <div class="flex gap-2 pt-1">
             ${mine
               ? '<button type="button" data-act="cancel" class="prop-btn px-3 min-h-[40px] rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold">Withdraw</button>'
@@ -3699,7 +4056,7 @@
         const proj = this.getActiveProject();
         if (!workerUrl || !isSharedMember(proj)) return;
         try {
-          const res = await fetch(`${workerUrl}/sync/proposal`, {
+          const res = await this.workerFetch(`${workerUrl}/sync/proposal`, {
             method: 'POST',
             headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(proj.sync)),
             body: JSON.stringify({ code: proj.sync.code, action, id })
@@ -4018,9 +4375,9 @@
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 30000);
         try {
-          const res = await fetch(`${workerUrl}/ask-project`, {
+          const res = await this.workerFetch(`${workerUrl}/ask-project`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Install-Id': this.getInstallId() },
+            headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
             body: JSON.stringify({ question: q, facts: this.buildAskFacts(), history: this.askLog.slice(-3) })
           });
@@ -4095,9 +4452,9 @@
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 25000);
         try {
-          const res = await fetch(`${workerUrl}/identify-item`, {
+          const res = await this.workerFetch(`${workerUrl}/identify-item`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Install-Id': this.getInstallId() },
+            headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
             body: JSON.stringify(titleOnly ? { title: titleOnly } : { imageBase64: imgData, mimeType: 'image/jpeg' })
           });
@@ -4171,9 +4528,9 @@
         const timer = setTimeout(() => controller.abort(), 25000);
         try {
           const compressed = await compressImageFile(file, 1400, 0.82);
-          const res = await fetch(`${workerUrl}/batch-identify-items`, {
+          const res = await this.workerFetch(`${workerUrl}/batch-identify-items`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Install-Id': this.getInstallId() },
+            headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
             body: JSON.stringify({ imageBase64: compressed, mimeType: 'image/jpeg' })
           });
@@ -4186,7 +4543,7 @@
           const today = todayLocal();
           data.items.forEach((it, idx) => {
             project.items.unshift({
-              id: 'item_' + Date.now() + '_' + idx,
+              id: newId('item'),
               title: it.title || 'Detected Haul Item',
               targetPrice: Number(it.suggestedPrice) || 20.00,
               soldPrice: null,
@@ -4408,7 +4765,7 @@
         const payee = this.currentPayeeObj;
         const project = this.getActiveProject();
         const meNow = this.getActiveUser();
-        if (!payee || amt <= 0 || method === 'Cash' || (meNow && meNow.id === payee.id)) {
+        if (!payee || amt <= 0 || method === 'Cash' || project.demo || (meNow && meNow.id === payee.id)) {
           this.venmoDeepLink.classList.add('hidden');
           return;
         }
@@ -4586,14 +4943,89 @@
         return id;
       }
 
+      // ---- Trial and subscription: the worker decides, this phone only remembers the answer ----
+      // The worker gives every install a signed token and keeps the trial clock and paid status on the server. Cleared site data or
+      // an edited localStorage value cannot grant anything: AI scans, sharing and syncing are checked again on the server every time.
+      getToken() { try { return localStorage.getItem('businessbuddies_token') || ''; } catch (e) { return ''; } }
+      getEntitlement() {
+        if (this._ent === undefined) {
+          try { this._ent = JSON.parse(localStorage.getItem('businessbuddies_entitlement') || 'null'); } catch (e) { this._ent = null; }
+        }
+        return this._ent;
+      }
+      storeEntitlement(d) {
+        const e = d && d.entitlement;
+        if (!e) return;
+        this._ent = { status: e.status, trialEndsAt: e.trialEndsAt, paidUntil: e.paidUntil || 0, offset: (Number(e.serverTime) || Date.now()) - Date.now(), installId: d.installId || (this._ent && this._ent.installId) || '', ai: d.ai || (this._ent && this._ent.ai) || null };
+        try { localStorage.setItem('businessbuddies_entitlement', JSON.stringify(this._ent)); } catch (err) {}
+        this.renderTierPill();
+      }
+      // Gets (or refreshes) this install's token and status from the worker. Safe to call often.
+      ensureSession() {
+        if (this._sessionP) return this._sessionP;
+        this._sessionP = (async () => {
+          const base = this.getWorkerUrl();
+          if (!base) return false;
+          try {
+            let token = this.getToken();
+            if (token) {
+              const r = await fetch(`${base}/entitlement`, { headers: { Authorization: 'Bearer ' + token } });
+              if (r.ok) { this.storeEntitlement(await r.json()); return true; }
+              if (r.status !== 401) return false;
+              try { localStorage.removeItem('businessbuddies_token'); } catch (e) {}
+            }
+            const legacy = parseInt(localStorage.getItem('businessbuddies_trial_start') || '0', 10) || undefined;
+            const r = await fetch(`${base}/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ legacyTrialStart: legacy }) });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok || !d.token) { this._sessionError = d.error || ''; return false; }
+            try { localStorage.setItem('businessbuddies_token', d.token); } catch (e) {}
+            this.storeEntitlement(d);
+            return true;
+          } catch (e) { return false; }
+        })().finally(() => { this._sessionP = null; });
+        return this._sessionP;
+      }
+      startSession() {
+        this.ensureSession();
+        setInterval(() => { if (!document.hidden) this.ensureSession(); }, 30 * 60 * 1000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - (this._lastSessionCheck || 0) > 5 * 60 * 1000) { this._lastSessionCheck = Date.now(); this.ensureSession(); } });
+      }
+      // fetch() for the worker: adds the install token, signs in again once if the worker does not know the token,
+      // and opens the paywall if the worker says the trial is over.
+      async workerFetch(url, opts = {}) {
+        const run = () => fetch(url, Object.assign({}, opts, { headers: Object.assign({}, opts.headers || {}, { Authorization: 'Bearer ' + this.getToken() }) }));
+        if (!this.getToken()) await this.ensureSession();
+        let res = await run();
+        if (res.status === 401) {
+          let body = null;
+          try { body = await res.clone().json(); } catch (e) {}
+          if (body && body.code === 'token') {
+            try { localStorage.removeItem('businessbuddies_token'); } catch (e) {}
+            if (await this.ensureSession()) res = await run();
+          }
+        } else if (res.status === 402) {
+          try { const body = await res.clone().json(); if (body.entitlement) this.storeEntitlement({ entitlement: body.entitlement }); } catch (e) {}
+          this.openProModal('Your free trial has ended. Your data is safe: you can still view and export everything.');
+        }
+        return res;
+      }
+
       // Paid app: 14-day trial, then read-only (viewing and exporting stay free). No free tier.
       getTierState() {
-        const paid = localStorage.getItem('businessbuddies_tier') === 'pro';
-        let trialStart = parseInt(localStorage.getItem('businessbuddies_trial_start') || '0', 10);
-        if (!trialStart) { trialStart = Date.now(); try { localStorage.setItem('businessbuddies_trial_start', String(trialStart)); } catch (e) {} }
-        const trialDaysLeft = Math.max(0, Math.ceil((trialStart + TRIAL_DAYS * 86400000 - Date.now()) / 86400000));
-        const status = paid ? 'pro' : (trialDaysLeft > 0 ? 'trial' : 'expired');
-        return { tier: paid ? 'pro' : 'free', status, isPro: status !== 'expired', trialDaysLeft };
+        const ent = this.getEntitlement();
+        let status, trialDaysLeft;
+        if (ent) {
+          const now = Date.now() + (ent.offset || 0); // the worker's clock, so changing the phone's clock changes nothing
+          trialDaysLeft = Math.max(0, Math.ceil((ent.trialEndsAt - now) / 86400000));
+          status = ent.paidUntil > now ? 'pro' : (now < ent.trialEndsAt ? 'trial' : 'expired');
+        } else {
+          // The worker has not been reached yet (first launch offline). A local 14-day clock keeps the app usable until it is.
+          let trialStart = parseInt(localStorage.getItem('businessbuddies_trial_start') || '0', 10);
+          if (!trialStart) { trialStart = Date.now(); try { localStorage.setItem('businessbuddies_trial_start', String(trialStart)); } catch (e) {} }
+          trialDaysLeft = Math.max(0, Math.ceil((trialStart + TRIAL_DAYS * 86400000 - Date.now()) / 86400000));
+          status = trialDaysLeft > 0 ? 'trial' : 'expired';
+        }
+        return { tier: status === 'pro' ? 'pro' : 'free', status, isPro: status !== 'expired', trialDaysLeft };
       }
 
       // Returns true when the user can add or change things. Otherwise shows the paywall.
@@ -4616,6 +5048,8 @@
           this.tierPillBtn.textContent = 'Trial ended';
           this.tierPillBtn.className = 'px-2.5 py-1 rounded-full bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition shrink-0';
         }
+        const sid = document.getElementById('supportIdLabel');
+        if (sid) { const e = this.getEntitlement(); sid.textContent = e && e.installId ? 'Support ID: ' + e.installId : ''; }
         if (this.proPlanLabel) {
           this.proPlanLabel.textContent = status === 'pro' ? 'Pro Active' : (status === 'trial' ? `Free Trial (${trialDaysLeft} days left)` : 'Trial ended (view and export only)');
         }
@@ -4639,6 +5073,7 @@
         this.renderExpenses();
         this.renderLedger();
         this.renderPartners();
+        this.renderDemoBanner();
       }
 
       renderHeader() {
@@ -4956,6 +5391,7 @@
           }
 
           // Move back to unsold trigger
+          if (!this.canReverseSale(item)) { const b = card.querySelector('.mark-unsold-btn'); if (b) b.remove(); }
           const markUnsoldBtn = card.querySelector('.mark-unsold-btn');
           if (markUnsoldBtn) {
             markUnsoldBtn.addEventListener('click', (e) => {
@@ -4970,7 +5406,7 @@
                 item.dateSold = null;
                 if (feeLoss > 0) {
                   project.expenses.push({
-                    id: 'exp_' + Date.now(),
+                    id: newId('exp'),
                     title: `Return / Refund Fee: ${item.title}`,
                     amount: feeLoss,
                     paidBy: this.state.activeUserId,
@@ -4982,7 +5418,8 @@
                 }
                 this.saveState();
                 this.renderAll();
-                this.showToast(feeLoss > 0 ? `Reversed sale & logged $${feeLoss.toFixed(2)} return fee` : 'Sale reversed — item back in inventory');
+                const needsOk = isSharedMember(project) && this.otherClaimedCount(project) > 0;
+                this.showToast(needsOk ? 'Sent to your partners to approve. The item stays sold until they agree.' : (feeLoss > 0 ? `Reversed sale & logged $${feeLoss.toFixed(2)} return fee` : 'Sale reversed — item back in inventory'));
               });
             });
           }
@@ -4994,7 +5431,9 @@
           });
 
           // Delete item trigger
-          card.querySelector('.delete-item-btn').addEventListener('click', (e) => {
+          const deleteItemBtn = card.querySelector('.delete-item-btn');
+          if (deleteItemBtn && !this.canDeleteItem(item)) deleteItemBtn.remove();
+          else if (deleteItemBtn) deleteItemBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             this.showConfirm('Delete Item', `Are you sure you want to delete "${item.title}" from project inventory?`, () => {
               project.items = project.items.filter(i => i.id !== item.id);
@@ -5141,7 +5580,9 @@
             this.openEditExpenseModal(exp.id);
           });
 
-          card.querySelector('.delete-exp-btn').addEventListener('click', () => {
+          const deleteExpBtn = card.querySelector('.delete-exp-btn');
+          if (deleteExpBtn && !this.canRemoveExpense(exp)) deleteExpBtn.remove();
+          else if (deleteExpBtn) deleteExpBtn.addEventListener('click', () => {
             this.showConfirm('Delete Expense', `Remove expense "${exp.title}" of $${exp.amount.toFixed(2)}?`, () => {
               project.expenses = project.expenses.filter(e => e.id !== exp.id);
               this.saveState();
@@ -5497,6 +5938,7 @@
         this.renderSyncStatus();
         const project = this.getActiveProject();
         this.renderProposalBanner();
+        this.renderResetBanner();
         if (this.addPartnerBtn) this.addPartnerBtn.classList.toggle('hidden', isSharedMember(project) && project.sync.ownerId !== project.sync.memberId);
         this.partnersListContainer.innerHTML = '';
 
@@ -5641,6 +6083,7 @@
 
       <div id="proStatusBanner" class="text-xs text-center text-slate-400 bg-slate-950/60 border border-slate-800 rounded-xl p-2.5">
         Current Plan: <strong id="proPlanLabel" class="text-white">Free</strong>
+        <div id="supportIdLabel" class="mt-1 text-[10px] text-slate-500 mono break-all select-all"></div>
       </div>
 
       <div class="space-y-2">
@@ -5649,7 +6092,7 @@
         </button>
         <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
           <button type="button" id="restoreProBtn" class="hover:text-white underline">Restore Purchases</button>
-          <a href="https://privacy.twinravensdigital.com" target="_blank" rel="noopener" class="hover:text-white underline">Privacy & Terms</a>
+          <a href="https://twinravensdigital.com/businessbuddies-privacy.html" target="_blank" rel="noopener" class="hover:text-white underline">Privacy & Terms</a>
         </div>
       </div>
 

@@ -1,0 +1,34 @@
+# Example Cloudflare config for the Business Buddies worker. Copy to wrangler.toml, fill in your own ids, then run:
+#   npx wrangler deploy
+# (The worker also runs without the Durable Object part, but then two phones that push at the same instant can overwrite each other.)
+
+name = "businessbuddies-worker"
+main = "businessbuddies-worker.js"
+compatibility_date = "2025-01-01"
+
+# Install records (trial clock, paid status), AI counters, and sync rooms until Durable Objects are on.
+[[kv_namespaces]]
+binding = "BB_SYNC_DB"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+# Optional: caches barcode lookups.
+# [[kv_namespaces]]
+# binding = "BB_CATALOG_DB"
+# id = "REPLACE_WITH_YOUR_CATALOG_KV_ID"
+
+# One Durable Object per sync room. Rooms already in KV move over the first time they are used.
+[[durable_objects.bindings]]
+name = "BB_ROOM"
+class_name = "BBRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["BBRoom"]
+
+# Secrets are set with `npx wrangler secret put NAME`, never written in this file:
+#   GEMINI_API_KEY   your Gemini key
+#   TOKEN_SECRET     a long random string, e.g. the output of: openssl rand -hex 32
+#   ADMIN_SECRET     (optional) lets you give a tester paid access with /admin/grant
+#   REVENUECAT_WEBHOOK_AUTH   (optional, for later) the Authorization value RevenueCat sends to /revenuecat-webhook
+# Optional plain variables:
+#   ALLOWED_ORIGINS = "https://ericwoodliff54.github.io,capacitor://localhost"
