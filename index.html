@@ -428,6 +428,10 @@
 
     <!-- ==================== TAB 3: SETTLEMENT LEDGER ==================== -->
     <section id="panelLedger" class="hidden space-y-4">
+      <button id="openAskBtn" type="button" class="w-full flex items-center justify-center gap-2 min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm transition">
+        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
+        Ask AI about this project
+      </button>
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -595,37 +599,30 @@
       <form id="itemForm" class="space-y-3.5 text-xs">
         <input type="hidden" id="itemEditId" value="">
 
-        <!-- Quick Demo Presets (for instant POC testing) -->
+        <!-- Photo first: snapping one fills in the rest -->
         <div>
-          <label class="block text-[11px] font-semibold text-slate-400 mb-1.5">Quick Demo Autofill (1-Tap):</label>
-          <div class="grid grid-cols-2 gap-1.5">
-            <button type="button" class="preset-item-btn p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition" data-title="DeWalt 20V Max Cordless Drill Kit" data-price="75.00" data-platform="Facebook Marketplace">
-              <span class="font-bold text-slate-200 block truncate"> DeWalt 20V Drill</span>
-              <span class="text-[10px] text-sky-400 mono">$75.00 • FB Market</span>
-            </button>
-            <button type="button" class="preset-item-btn p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition" data-title="Nintendo 64 Console + 2 Controllers" data-price="130.00" data-platform="eBay">
-              <span class="font-bold text-slate-200 block truncate">Nintendo 64 Bundle</span>
-              <span class="text-[10px] text-sky-400 mono">$130.00 • eBay</span>
-            </button>
-            <button type="button" class="preset-item-btn p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition" data-title="Vintage Cast Iron Skillet #8 Griswold" data-price="95.00" data-platform="eBay">
-              <span class="font-bold text-slate-200 block truncate">Griswold Skillet #8</span>
-              <span class="text-[10px] text-sky-400 mono">$95.00 • eBay</span>
-            </button>
-            <button type="button" class="preset-item-btn p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-left transition" data-title="Toro 21-inch Self-Propelled Lawnmower" data-price="160.00" data-platform="OfferUp">
-              <span class="font-bold text-slate-200 block truncate">Toro Lawnmower</span>
-              <span class="text-[10px] text-sky-400 mono">$160.00 • OfferUp</span>
-            </button>
-          </div>
+          <label id="photoPickLabel" class="flex items-center justify-center gap-2 w-full bg-sky-600 hover:bg-sky-500 text-white rounded-xl px-4 min-h-[48px] font-bold cursor-pointer transition">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+            <span id="photoPickText">Snap a photo and let AI fill it in</span>
+            <input type="file" id="itemInputPhoto" accept="image/*" class="hidden">
+          </label>
         </div>
 
-        <!-- Title + Barcode/ISBN Scanner -->
-        <div>
-          <div class="flex items-center justify-between mb-1">
-            <label for="itemInputTitle" class="block font-semibold text-slate-300">Item Title / Description *</label>
-            <button type="button" id="toggleBarcodeScannerBtn" class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-semibold transition flex items-center gap-1">
-              <span>Photo</span> Scan Barcode / ISBN
-            </button>
+        <div id="photoPreviewBox" class="hidden p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+          <div class="flex items-center gap-3">
+            <img id="photoPreviewImg" src="" alt="Item Preview" class="w-12 h-12 rounded-lg object-cover border border-slate-700">
+            <div class="min-w-0 flex-1">
+              <span id="aiStatus" class="text-[11px] font-semibold text-sky-400 block">Photo attached</span>
+              <span id="photoPreviewName" class="text-[10px] text-slate-400 truncate block">image.jpg</span>
+            </div>
+            <button type="button" id="removePhotoBtn" class="text-slate-500 hover:text-rose-400 text-xs px-2 min-h-[44px]">Remove</button>
           </div>
+          <button type="button" id="aiIdentifyItemBtn" class="w-full py-2 px-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition">Fill in again from photo</button>
+        </div>
+
+        <!-- Title + barcode -->
+        <div>
+          <label for="itemInputTitle" class="block font-semibold text-slate-300 mb-1">Title *</label>
           <div id="barcodeScannerBox" class="hidden mb-2 rounded-xl overflow-hidden border border-sky-500/40 bg-black relative">
             <video id="barcodeVideo" playsinline muted class="w-full h-44 object-cover"></video>
             <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
@@ -636,85 +633,87 @@
               <button type="button" id="stopBarcodeScannerBtn" class="text-rose-400 font-semibold">Stop</button>
             </div>
           </div>
-          <input type="text" id="itemInputTitle" required placeholder="e.g. Vintage Leather Jacket, Makita Saw..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition">
+          <div class="flex gap-2">
+            <input type="text" id="itemInputTitle" required placeholder="e.g. Makita cordless saw" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition">
+            <button type="button" id="toggleBarcodeScannerBtn" title="Scan a barcode or ISBN" aria-label="Scan a barcode or ISBN" class="shrink-0 w-11 min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center justify-center transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 5v14M8 5v14M12 5v14M16 5v14M20 5v14" stroke-width="1.8"></path></svg>
+            </button>
+          </div>
         </div>
 
-        <!-- Target Price & Platform -->
+        <!-- Price and cost -->
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label for="itemInputPrice" class="block font-semibold text-slate-300 mb-1">Target Price ($) *</label>
+            <label for="itemInputPrice" class="block font-semibold text-slate-300 mb-1" id="itemPriceLabel">Asking price *</label>
             <div class="relative">
               <span class="absolute left-3 top-2 text-slate-500 font-bold">$</span>
               <input type="number" step="0.01" min="0" id="itemInputPrice" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-7 pr-3 py-2 text-white mono font-semibold placeholder-slate-500 focus:outline-none focus:border-sky-500 transition">
             </div>
           </div>
           <div>
-            <label for="itemInputPlatform" class="block font-semibold text-slate-300 mb-1">Listing Platform</label>
-            <select id="itemInputPlatform" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500 transition">
-              <option value="Facebook Marketplace">FB Marketplace</option>
-              <option value="eBay">eBay</option>
-              <option value="OfferUp">OfferUp</option>
-              <option value="Mercari">Mercari</option>
-              <option value="Cash / In-Person">Cash / In-Person</option>
-              <option value="Not Listed Yet">Not Listed Yet</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Cost (what we paid) -->
-        <div>
-          <label for="itemInputCost" class="block font-semibold text-slate-300 mb-1">Cost ($) <span class="text-slate-500 font-normal">what you paid, optional</span></label>
-          <div class="relative">
-            <span class="absolute left-3 top-2 text-slate-500 font-bold">$</span>
-            <input type="number" step="0.01" min="0" id="itemInputCost" placeholder="0.00" class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-7 pr-3 py-2 text-white mono font-semibold placeholder-slate-500 focus:outline-none focus:border-sky-500 transition">
-          </div>
-          <p class="text-[11px] text-slate-500 mt-1">Used only to show profit per item. It does not change the Net Profit or settle-up totals. Log the purchase under Expenses as usual.</p>
-        </div>
-
-        <!-- Added By, Held By & Item Photo -->
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="itemInputAddedBy" class="block font-semibold text-slate-300 mb-1">Added By Partner</label>
-            <select id="itemInputAddedBy" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500 transition">
-              <!-- Dynamically populated -->
-            </select>
-          </div>
-          <div>
-            <label for="itemInputHeldBy" class="block font-semibold text-slate-300 mb-1">Held / Stored By</label>
-            <select id="itemInputHeldBy" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500 transition">
-              <!-- Dynamically populated -->
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <label class="block font-semibold text-slate-300 mb-1">Item Photo</label>
-          <label class="flex items-center justify-center gap-2 w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl px-4 py-2.5 text-slate-200 font-semibold cursor-pointer transition">
-            <span>Snap or Upload Item Photo</span>
-            <input type="file" id="itemInputPhoto" accept="image/*" class="hidden">
-          </label>
-        </div>
-
-        <!-- Photo preview + AI Identify -->
-        <div id="photoPreviewBox" class="hidden p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-          <div class="flex items-center gap-3">
-            <img id="photoPreviewImg" src="" alt="Item Preview" class="w-12 h-12 rounded-lg object-cover border border-slate-700">
-            <div class="min-w-0 flex-1">
-              <span class="text-[11px] font-semibold text-sky-400 block">Photo Attached</span>
-              <span id="photoPreviewName" class="text-[10px] text-slate-400 truncate block">image.jpg</span>
+            <label for="itemInputCost" class="block font-semibold text-slate-300 mb-1">Cost <span class="text-slate-500 font-normal">(optional)</span></label>
+            <div class="relative">
+              <span class="absolute left-3 top-2 text-slate-500 font-bold">$</span>
+              <input type="number" step="0.01" min="0" id="itemInputCost" placeholder="0.00" class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-7 pr-3 py-2 text-white mono font-semibold placeholder-slate-500 focus:outline-none focus:border-sky-500 transition">
             </div>
-            <button type="button" id="removePhotoBtn" class="text-slate-500 hover:text-rose-400 text-xs px-2">Remove</button>
           </div>
-          <button type="button" id="aiIdentifyItemBtn" class="w-full py-2 px-3 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
-            AI Identify & Price from Photo
-          </button>
         </div>
 
-        <!-- Notes -->
-        <div>
-          <label for="itemInputNotes" class="block font-semibold text-slate-300 mb-1">Item Notes (Condition, Serial, Lot)</label>
-          <input type="text" id="itemInputNotes" placeholder="Tested working, minor scratches..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition">
+        <!-- AI price range + sold listings -->
+        <div id="priceHelper" class="hidden p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-slate-300">AI price estimate</span>
+            <span id="priceConfidence" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-slate-700 text-slate-300">low</span>
+          </div>
+          <div id="priceChips" class="grid grid-cols-3 gap-2"></div>
+          <p id="priceReason" class="text-[11px] text-slate-400"></p>
+          <p class="text-[10px] text-slate-500">A guess from the photo, not live market data. Check real sales before you list.</p>
         </div>
+        <a id="soldCompsLink" href="#" target="_blank" rel="noopener" class="hidden flex items-center justify-between gap-2 px-3 min-h-[44px] rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-sky-300 font-semibold transition">
+          <span>Check what it actually sold for on eBay</span><span aria-hidden="true">&#8599;</span>
+        </a>
+
+        <div>
+          <label for="itemInputPlatform" class="block font-semibold text-slate-300 mb-1">Listing platform</label>
+          <select id="itemInputPlatform" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500 transition">
+            <option value="Facebook Marketplace">FB Marketplace</option>
+            <option value="eBay">eBay</option>
+            <option value="OfferUp">OfferUp</option>
+            <option value="Mercari">Mercari</option>
+            <option value="Cash / In-Person">Cash / In-Person</option>
+            <option value="Not Listed Yet">Not Listed Yet</option>
+          </select>
+        </div>
+
+        <!-- Less common fields -->
+        <details id="itemMoreDetails" class="rounded-xl border border-slate-800 bg-slate-950/60">
+          <summary class="px-3 min-h-[44px] flex items-center justify-between cursor-pointer font-semibold text-slate-300 select-none">
+            <span>More details</span><span class="text-[11px] text-slate-500 font-normal">notes, listing text, who holds it</span>
+          </summary>
+          <div class="p-3 pt-1 space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="itemInputAddedBy" class="block font-semibold text-slate-300 mb-1">Added by</label>
+                <select id="itemInputAddedBy" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500 transition"></select>
+              </div>
+              <div>
+                <label for="itemInputHeldBy" class="block font-semibold text-slate-300 mb-1">Held / stored by</label>
+                <select id="itemInputHeldBy" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-sky-500 transition"></select>
+              </div>
+            </div>
+            <div>
+              <label for="itemInputNotes" class="block font-semibold text-slate-300 mb-1">Notes (condition, serial, lot)</label>
+              <input type="text" id="itemInputNotes" placeholder="Tested working, minor scratches..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition">
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="itemListingText" class="block font-semibold text-slate-300">Listing description</label>
+                <button type="button" id="copyListingTextBtn" class="px-2.5 min-h-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-semibold">Copy</button>
+              </div>
+              <textarea id="itemListingText" rows="4" maxlength="1200" placeholder="AI writes a draft when you snap a photo. You can edit it." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition text-xs"></textarea>
+            </div>
+          </div>
+        </details>
 
         <!-- Form Submit -->
         <div class="pt-2 flex items-center justify-end gap-2">
@@ -1020,6 +1019,25 @@
         <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold">Save</button>
       </div>
     </form>
+  </div>
+
+  <!-- ASK AI ABOUT THE PROJECT -->
+  <div id="askModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-t-2xl sm:rounded-2xl max-w-md w-full flex flex-col shadow-2xl" style="height:min(85vh,640px)">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 shrink-0">
+        <h3 class="text-sm font-bold text-white">Ask about this project</h3>
+        <button id="closeAskBtn" type="button" class="text-slate-400 hover:text-white px-2 min-h-[44px] rounded-lg text-xs">Close</button>
+      </div>
+      <div id="askMessages" class="flex-1 overflow-y-auto px-4 py-3 space-y-3 text-xs"></div>
+      <div id="askChips" class="px-4 pb-2 flex flex-wrap gap-1.5 shrink-0"></div>
+      <form id="askForm" class="px-4 pb-3 pt-1 shrink-0 space-y-1.5">
+        <div class="flex gap-2">
+          <input id="askInput" type="text" maxlength="500" autocomplete="off" placeholder="Ask a question..." class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-sky-500">
+          <button id="askSendBtn" type="submit" class="px-4 min-h-[44px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm transition">Send</button>
+        </div>
+        <p class="text-[10px] text-slate-500">Sends this project's items, expenses and totals to the AI. Not photos or payment handles. It can explain but cannot change anything.</p>
+      </form>
+    </div>
   </div>
 
   <!-- 5. SETTLE UP CONFIRMATION MODAL -->
@@ -1484,6 +1502,7 @@
         this.attachEventListeners();
         this.renderAll();
         this.initProfile();
+        this.initAsk();
         this.getTierState(); // starts the trial clock on first launch
         this.renderTierPill();
         this.installReadOnlyGuards();
@@ -2221,6 +2240,9 @@
           this.itemModalTitle.textContent = ('Add ' + this.tt().one + ' to Project');
           this.photoPreviewBox.classList.add('hidden');
           this.photoPreviewImg.src = '';
+          this.renderPriceHelper(null);
+          this.updateCompsLink();
+          const more = document.getElementById('itemMoreDetails'); if (more) more.open = false;
           this.populatePartnerDropdown(this.itemInputAddedBy);
           this.itemInputAddedBy.value = this.state.activeUserId;
           if (this.itemInputHeldBy) {
@@ -2234,17 +2256,6 @@
         this.closeItemModalBtn.addEventListener('click', () => this.itemModal.classList.add('hidden'));
         this.cancelItemModalBtn.addEventListener('click', () => this.itemModal.classList.add('hidden'));
 
-        // Preset autofill buttons
-        document.querySelectorAll('.preset-item-btn').forEach(btn => {
-          btn.addEventListener('click', () => {
-            this.itemInputTitle.value = btn.dataset.title;
-            this.itemInputPrice.value = btn.dataset.price;
-            this.itemInputPlatform.value = btn.dataset.platform;
-            this.itemInputNotes.value = 'Found in unit inspection, great condition.';
-            this.showToast('Autofilled: ' + btn.dataset.title);
-          });
-        });
-
         // Photo Upload Handling (Compressed JPEG -> IndexedDB on save)
         this.itemInputPhoto.addEventListener('change', async (e) => {
           const file = e.target.files[0];
@@ -2254,6 +2265,11 @@
               this.photoPreviewImg.src = compressed;
               this.photoPreviewName.textContent = file.name + ' (compressed)';
               this.photoPreviewBox.classList.remove('hidden');
+              const st = document.getElementById('aiStatus'); if (st) st.textContent = 'Photo attached';
+              // New item with no title yet: snapping the photo is the request to fill it in.
+              if (this.tt().scan && !this.itemEditId.value && !this.itemInputTitle.value.trim() && this.getWorkerUrl() && this.getTierState().isPro) {
+                this.identifyItemWithAI(true);
+              }
             } catch (err) {
               this.showToast('Could not process photo');
             }
@@ -2263,6 +2279,14 @@
           this.itemInputPhoto.value = '';
           this.photoPreviewImg.src = '';
           this.photoPreviewBox.classList.add('hidden');
+          this.renderPriceHelper(null);
+        });
+        this.itemInputTitle.addEventListener('input', () => this.updateCompsLink());
+        const copyListingBtn = document.getElementById('copyListingTextBtn');
+        if (copyListingBtn) copyListingBtn.addEventListener('click', () => {
+          const t = document.getElementById('itemListingText').value.trim();
+          if (!t) { this.showToast('Nothing to copy yet'); return; }
+          navigator.clipboard?.writeText(t).then(() => this.showToast('Listing text copied')).catch(() => this.showToast('Copy not supported on this browser'));
         });
 
         // Submit Item Form
@@ -2278,6 +2302,7 @@
           const platform = this.itemInputPlatform.value;
           const addedBy = this.itemInputAddedBy.value;
           const notes = this.itemInputNotes.value.trim();
+          const listing = (document.getElementById('itemListingText').value || '').trim().slice(0, 1200);
           const rawPhoto = this.photoPreviewImg.src || '';
 
           if (editId) {
@@ -2291,6 +2316,7 @@
               item.addedBy = addedBy;
               item.heldBy = this.itemInputHeldBy ? this.itemInputHeldBy.value : addedBy;
               item.notes = notes;
+              if (listing !== (item.listing || '')) item.listing = listing;
               if (rawPhoto && rawPhoto.startsWith('data:image/')) {
                 const key = 'item_' + item.id;
                 item.photo = 'idb:' + key;
@@ -2327,6 +2353,7 @@
               photo: photoRef,
               notes
             };
+            if (listing) newItem.listing = listing;
             project.items.unshift(newItem);
             this.showToast('Added item to inventory', 'Item');
           }
@@ -3747,7 +3774,153 @@
         }
       }
 
-      async identifyItemWithAI() {
+      // ---- Ask AI about the project ----
+      buildAskFacts() {
+        const project = this.getActiveProject();
+        const math = this.calculateSettlement(project);
+        const d = this.computeInsights(project);
+        const nm = (id) => ((project.partners.find(x => x.id === id) || {}).name) || '';
+        const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+        const items = (project.items || []).slice(-150).map(i => ({
+          title: String(i.title || '').slice(0, 80), status: i.status === 'sold' ? 'sold' : 'unsold', platform: i.platform || '',
+          asking: r2(i.targetPrice), cost: (i.cost === null || i.cost === undefined) ? null : r2(i.cost),
+          soldPrice: i.soldPrice == null ? null : r2(i.soldPrice), fees: r2(i.platformFees),
+          added: i.dateAdded || '', sold: i.dateSold || '', addedBy: nm(i.addedBy), heldBy: nm(i.heldBy),
+          soldBy: nm(i.soldBy), collectedBy: nm(i.collectedBy), notes: String(i.notes || '').slice(0, 100)
+        }));
+        const expenses = (project.expenses || []).slice(-100).map(e => ({
+          date: e.date || '', title: String(e.title || '').slice(0, 80), category: e.category || '', paidBy: nm(e.paidBy), amount: r2(e.amount)
+        }));
+        const settlements = (project.settlements || []).slice(-60).map(x => ({
+          date: x.date || '', from: x.from || nm(x.fromId), to: x.to || nm(x.toId), amount: r2(x.amount), method: x.method || '', status: x.status === 'pending' ? 'waiting for confirmation' : 'confirmed'
+        }));
+        const log = (project.sync && project.sync.log) ? project.sync.log.slice(-30).map(l => String(l.text || '').slice(0, 140)) : [];
+        return {
+          project: { name: project.name, type: this.tt().name, today: todayLocal(), itemWord: this.tt().many.toLowerCase() },
+          partners: project.partners.map(pt => ({ name: pt.name, splitPercent: pt.split })),
+          computed: {
+            grossSalesAfterFees: r2(math.grossSales), totalExpenses: r2(math.totalExpenses), netProfit: r2(math.netProfit),
+            perPartner: math.partnerStats.map(p => ({ name: p.name, splitPercent: p.split, expensesPaid: r2(p.expensesPaid), salesCollected: r2(p.cashInHand), profitShare: r2(p.profitShare), totalEntitled: r2(p.totalEntitled), netBalance: r2(p.netBalance), note: 'positive netBalance = holds more than entitled and owes the pot, negative = is owed' })),
+            transfersStillOwed: math.transfers.map(t => ({ from: t.from.name, to: t.to.name, amount: r2(t.amount) })),
+            thisMonth: { sales: r2(d.thisMonth.sales), expenses: r2(d.thisMonth.spend), net: r2(d.thisMonth.net) },
+            lastMonth: { sales: r2(d.lastMonth.sales), expenses: r2(d.lastMonth.spend), net: r2(d.lastMonth.net) },
+            unsoldCount: d.unsold, unsoldAskingTotal: r2(d.asking), cashTiedUpAtCost: r2(d.tied), unsoldWithoutCost: d.noCost,
+            unsoldOver30Days: d.old30, unsoldOver60Days: d.old60, sellThroughPercent: d.sellThrough, avgDaysToSell: d.avgDays === null ? null : Math.round(d.avgDays),
+            byPartnerAddedItems: d.partners.map(p => ({ name: p.name, added: p.sourced, sold: p.sold, sellThroughPercent: p.rate, avgDaysToSell: p.days === null ? null : Math.round(p.days), profitAfterCost: p.profit === null ? null : r2(p.profit) }))
+          },
+          items, expenses, settlements, recentActivity: log
+        };
+      }
+
+      openAsk() {
+        if (!this.requireActive('use AI')) return;
+        if (!this.getWorkerUrl()) { this.showToast('Set your Cloudflare Worker URL in Partners tab first'); return; }
+        const pid = this.getActiveProject().id;
+        if (this.askProjectId !== pid) { this.askProjectId = pid; this.askLog = []; document.getElementById('askMessages').innerHTML = ''; }
+        const box = document.getElementById('askMessages');
+        if (!box.children.length) this.addAskBubble('ai', 'Ask me about the money, the items or the partners in this project. For example:');
+        const chips = document.getElementById('askChips');
+        chips.innerHTML = '';
+        ['Why does anyone owe anything?', 'What has been unsold the longest?', 'Summarize this month', 'Which partner is selling the fastest?'].forEach((q) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'px-3 min-h-[36px] rounded-full border border-slate-700 bg-slate-800 text-slate-200 text-[11px] font-semibold';
+          b.textContent = q;
+          b.addEventListener('click', () => this.sendAsk(q));
+          chips.appendChild(b);
+        });
+        document.getElementById('askModal').classList.remove('hidden');
+      }
+
+      addAskBubble(who, text) {
+        const box = document.getElementById('askMessages');
+        const el = document.createElement('div');
+        el.className = who === 'me'
+          ? 'ml-auto max-w-[85%] px-3 py-2 rounded-2xl rounded-br-md bg-sky-600 text-white whitespace-pre-wrap'
+          : 'mr-auto max-w-[92%] px-3 py-2 rounded-2xl rounded-bl-md bg-slate-950 border border-slate-800 text-slate-200 whitespace-pre-wrap';
+        el.textContent = text;
+        box.appendChild(el);
+        box.scrollTop = box.scrollHeight;
+        return el;
+      }
+
+      async sendAsk(question) {
+        const q = String(question || '').trim();
+        if (!q || this.askBusy) return;
+        if (!this.requireActive('use AI')) return;
+        const workerUrl = this.getWorkerUrl();
+        if (!workerUrl) { this.showToast('Set your Cloudflare Worker URL in Partners tab first'); return; }
+        this.askBusy = true;
+        document.getElementById('askChips').innerHTML = '';
+        document.getElementById('askInput').value = '';
+        this.addAskBubble('me', q);
+        const pending = this.addAskBubble('ai', 'Thinking...');
+        const send = document.getElementById('askSendBtn'); send.disabled = true;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 30000);
+        try {
+          const res = await fetch(`${workerUrl}/ask-project`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Install-Id': this.getInstallId() },
+            signal: controller.signal,
+            body: JSON.stringify({ question: q, facts: this.buildAskFacts(), history: this.askLog.slice(-3) })
+          });
+          clearTimeout(timer);
+          const data = await res.json();
+          if (!res.ok || !data.answer) throw new Error(data.error || 'No answer');
+          pending.textContent = data.answer;
+          this.askLog.push({ q, a: data.answer });
+        } catch (err) {
+          clearTimeout(timer);
+          pending.textContent = err.name === 'AbortError' ? 'That took too long. Try again.' : ('Sorry, that did not work: ' + err.message);
+        } finally {
+          this.askBusy = false; send.disabled = false;
+          document.getElementById('askMessages').scrollTop = document.getElementById('askMessages').scrollHeight;
+        }
+      }
+
+      initAsk() {
+        this.askLog = []; this.askBusy = false; this.askProjectId = null;
+        const open = document.getElementById('openAskBtn');
+        if (open) open.addEventListener('click', () => this.openAsk());
+        document.getElementById('closeAskBtn').addEventListener('click', () => document.getElementById('askModal').classList.add('hidden'));
+        document.getElementById('askForm').addEventListener('submit', (e) => { e.preventDefault(); this.sendAsk(document.getElementById('askInput').value); });
+      }
+
+      renderPriceHelper(it) {
+        const box = document.getElementById('priceHelper');
+        if (!box) return;
+        if (!it || !(it.suggestedPrice > 0)) { box.classList.add('hidden'); return; }
+        const m = (n) => '$' + Number(n).toFixed(2);
+        const chips = [['Low', it.priceLow], ['Likely', it.suggestedPrice], ['High', it.priceHigh]];
+        const wrap = document.getElementById('priceChips');
+        wrap.innerHTML = '';
+        chips.forEach(([label, val], i) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'min-h-[48px] rounded-xl border text-center transition ' + (i === 1 ? 'border-sky-400 bg-sky-500/20 text-sky-200' : 'border-slate-700 bg-slate-900 text-slate-200');
+          b.innerHTML = `<span class="block text-[10px] uppercase tracking-wider opacity-80">${label}</span><span class="block font-extrabold mono">${m(val)}</span>`;
+          b.addEventListener('click', () => { this.itemInputPrice.value = Number(val).toFixed(2); });
+          wrap.appendChild(b);
+        });
+        const conf = document.getElementById('priceConfidence');
+        conf.textContent = (it.confidence || 'low') + ' confidence';
+        conf.className = 'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ' +
+          (it.confidence === 'high' ? 'border-emerald-500/40 text-emerald-300' : it.confidence === 'medium' ? 'border-amber-500/40 text-amber-300' : 'border-rose-500/40 text-rose-300');
+        document.getElementById('priceReason').textContent = it.priceReason || '';
+        box.classList.remove('hidden');
+      }
+
+      updateCompsLink() {
+        const a = document.getElementById('soldCompsLink');
+        if (!a) return;
+        const q = (this.lastSearchTerms && this.itemInputTitle.value.trim() === this.lastAiTitle ? this.lastSearchTerms : this.itemInputTitle.value).trim();
+        if (q.length < 3 || !this.tt().scan) { a.classList.add('hidden'); return; }
+        a.href = 'https://www.ebay.com/sch/i.html?_nkw=' + encodeURIComponent(q) + '&LH_Sold=1&LH_Complete=1';
+        a.classList.remove('hidden');
+      }
+
+      async identifyItemWithAI(auto = false) {
         if (!this.requireActive('use AI scans')) return;
         const workerUrl = this.getWorkerUrl();
         const imgData = this.photoPreviewImg?.src || '';
@@ -3756,9 +3929,10 @@
           return;
         }
         const btn = this.aiIdentifyItemBtn;
+        const status = document.getElementById('aiStatus');
         const orig = btn.textContent;
         btn.disabled = true;
-        btn.textContent = 'Identifying item with Gemini...';
+        if (status) status.textContent = 'Looking at your photo...';
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 25000);
         try {
@@ -3772,7 +3946,9 @@
           const data = await res.json();
           if (!res.ok || !data.item) throw new Error(data.error || 'Identify failed');
           const it = data.item;
-          if (it.title) this.itemInputTitle.value = it.title;
+          if (it.title && (!auto || !this.itemInputTitle.value.trim())) this.itemInputTitle.value = it.title;
+          this.lastAiTitle = this.itemInputTitle.value.trim();
+          this.lastSearchTerms = it.searchTerms || '';
           if (typeof it.suggestedPrice === 'number' && it.suggestedPrice > 0) {
             this.itemInputPrice.value = it.suggestedPrice.toFixed(2);
           }
@@ -3781,11 +3957,15 @@
             if (opts.includes(it.platform)) this.itemInputPlatform.value = it.platform;
           }
           if (it.conditionNotes) this.itemInputNotes.value = it.conditionNotes;
+          if (it.listingDescription) document.getElementById('itemListingText').value = it.listingDescription;
+          this.renderPriceHelper(it);
+          this.updateCompsLink();
+          if (status) status.textContent = 'Filled in. Check it over.';
           this.triggerFeedback('success');
-          this.showToast('Item identified & priced!');
         } catch (err) {
           clearTimeout(timer);
-          this.showToast(err.name === 'AbortError' ? 'Item lookup timed out (25s)' : ('AI error: ' + err.message));
+          if (status) status.textContent = 'Photo attached';
+          this.showToast(err.name === 'AbortError' ? 'Photo lookup timed out (25s)' : ('AI error: ' + err.message));
         } finally {
           btn.disabled = false;
           btn.textContent = orig;
@@ -4590,7 +4770,7 @@
           if (copyListingBtn) {
             copyListingBtn.addEventListener('click', (e) => {
               e.stopPropagation();
-              const post = `${item.title} - $${item.targetPrice.toFixed(2)}\n${item.notes ? item.notes + '\n' : ''}Message if interested!`;
+              const post = item.listing ? `${item.title} - $${item.targetPrice.toFixed(2)}\n${item.listing}` : `${item.title} - $${item.targetPrice.toFixed(2)}\n${item.notes ? item.notes + '\n' : ''}Message if interested!`;
               navigator.clipboard?.writeText(post).then(() => {
                 this.showToast('Listing post copied!');
               }).catch(() => this.showToast('Copy not supported on this browser'));
@@ -4708,6 +4888,10 @@
         if (this.itemInputCost) this.itemInputCost.value = (item.cost === null || item.cost === undefined) ? '' : item.cost;
         this.setOptions(this.itemInputPlatform, this.tt().platforms, item.platform || this.tt().platforms[0]);
         this.itemInputNotes.value = item.notes || '';
+        document.getElementById('itemListingText').value = item.listing || '';
+        this.renderPriceHelper(null);
+        this.updateCompsLink();
+        const more = document.getElementById('itemMoreDetails'); if (more) more.open = false;
 
         this.populatePartnerDropdown(this.itemInputAddedBy);
         this.itemInputAddedBy.value = item.addedBy || this.state.activeUserId;
@@ -4827,6 +5011,8 @@
         set('addItemBtnLabel', 'Add ' + t.one);
         set('soldPlatformLabel', t.platformLabel);
         set('soldByLabel', t.doneBy);
+        set('itemPriceLabel', (t.ask === 'Quote' ? 'Quote' : t.ask === 'Price' ? 'Price' : 'Asking price') + ' *');
+        set('photoPickText', t.scan ? 'Snap a photo and let AI fill it in' : 'Add a photo');
         set('emptyTitle', `No ${t.many.toLowerCase()} found in this view`);
         set('emptyHint', t.hint);
         set('emptyAddLabel', '+ Add First ' + t.one);
