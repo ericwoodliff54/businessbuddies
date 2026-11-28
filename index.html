@@ -648,6 +648,16 @@
           </div>
         </div>
 
+        <!-- Cost (what we paid) -->
+        <div>
+          <label for="itemInputCost" class="block font-semibold text-slate-300 mb-1">Cost ($) <span class="text-slate-500 font-normal">what you paid, optional</span></label>
+          <div class="relative">
+            <span class="absolute left-3 top-2 text-slate-500 font-bold">$</span>
+            <input type="number" step="0.01" min="0" id="itemInputCost" placeholder="0.00" class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-7 pr-3 py-2 text-white mono font-semibold placeholder-slate-500 focus:outline-none focus:border-sky-500 transition">
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">Used only to show profit per item. It does not change the Net Profit or settle-up totals. Log the purchase under Expenses as usual.</p>
+        </div>
+
         <!-- Added By, Held By & Item Photo -->
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -919,7 +929,15 @@
 
       <!-- App Preferences -->
       <div id="settingsSection" class="space-y-2.5 text-xs hidden">
-        <label class="block text-xs font-semibold text-slate-300">App Preferences</label>
+        <label class="block text-xs font-semibold text-slate-300">My Profile</label>
+        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div id="profileSummaryName" class="font-bold text-white truncate">-</div>
+            <div id="profileSummaryHandles" class="text-[11px] text-slate-400 truncate">No payment handles yet</div>
+          </div>
+          <button type="button" id="editProfileBtn" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800 text-white shrink-0">Edit</button>
+        </div>
+        <label class="block text-xs font-semibold text-slate-300 pt-2">App Preferences</label>
 
         <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
           <div>
@@ -961,6 +979,29 @@
         <button id="closeProjectModalFooterBtn" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">Done</button>
       </div>
     </div>
+  </div>
+
+  <!-- MY PROFILE (asked on first open, kept on this phone) -->
+  <div id="profileModal" class="fixed inset-0 z-[70] bg-slate-950/90 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <form id="profileForm" class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <h3 id="profileModalTitle" class="text-base font-bold text-white">Set up your profile</h3>
+      <p id="profileModalIntro" class="text-xs text-slate-400">This is you on this phone. Partners see this name beside everything you add, sell or pay, and your payment handles are how they pay you. It stays on this phone.</p>
+      <div>
+        <label for="profileName" class="block text-xs font-semibold text-slate-300 mb-1">Your name *</label>
+        <input id="profileName" type="text" required maxlength="40" autocomplete="given-name" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-sky-500">
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label for="profileVenmo" class="block text-[11px] font-semibold text-slate-300 mb-1">Venmo</label><input id="profileVenmo" type="text" placeholder="@handle" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-sky-500"></div>
+        <div><label for="profileCashApp" class="block text-[11px] font-semibold text-slate-300 mb-1">Cash App</label><input id="profileCashApp" type="text" placeholder="$cashtag" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-sky-500"></div>
+        <div><label for="profileZelle" class="block text-[11px] font-semibold text-slate-300 mb-1">Zelle</label><input id="profileZelle" type="text" placeholder="phone or email" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-sky-500"></div>
+        <div><label for="profilePaypal" class="block text-[11px] font-semibold text-slate-300 mb-1">PayPal</label><input id="profilePaypal" type="text" placeholder="paypal.me name" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-sky-500"></div>
+      </div>
+      <p class="text-[11px] text-slate-500">Payment handles are optional and can be added later in Settings.</p>
+      <div class="flex gap-2 pt-1">
+        <button id="profileCancelBtn" type="button" class="hidden px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs">Cancel</button>
+        <button type="submit" class="flex-1 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-bold">Save</button>
+      </div>
+    </form>
   </div>
 
   <!-- 5. SETTLE UP CONFIRMATION MODAL -->
@@ -1113,6 +1154,7 @@
   <script>
     // --- DEFAULT INITIAL STATE & SAMPLE DATA ---
     const STORAGE_KEY = 'businessbuddies_state_v1';
+    const PROFILE_KEY = 'businessbuddies_profile_v1';
 
     // Turns any text that came from a user, a partner's synced ledger, or the AI into plain text before it goes into innerHTML.
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1147,6 +1189,7 @@
       q.items = list(q.items).map((x) => Object.assign({}, x, {
         id: str(x.id), title: str(x.title), notes: str(x.notes), platform: str(x.platform),
         targetPrice: num(x.targetPrice), platformFees: num(x.platformFees),
+        cost: (x.cost === null || x.cost === undefined || x.cost === '') ? null : num(x.cost),
         soldPrice: (x.soldPrice === null || x.soldPrice === undefined || x.soldPrice === '') ? null : num(x.soldPrice),
         status: x.status === 'sold' ? 'sold' : 'active'
       }));
@@ -1377,6 +1420,7 @@
     // --- APP CONTROLLER ---
     class AppController {
       constructor() {
+        this.freshInstall = !localStorage.getItem(STORAGE_KEY);
         this.state = this.loadState();
         this.currentFilter = 'all'; // 'all', 'active', 'sold'
         this.expandedItemId = null;
@@ -1390,6 +1434,83 @@
         this.initSplashScreen();
         this.attachEventListeners();
         this.renderAll();
+        this.initProfile();
+      }
+
+      getProfile() {
+        try {
+          const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+          return (p && typeof p.name === 'string' && p.name.trim()) ? p : null;
+        } catch (e) { return null; }
+      }
+
+      initProfile() {
+        const form = document.getElementById('profileForm');
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const v = (id) => document.getElementById(id).value.trim();
+          const prof = {
+            name: v('profileName'),
+            venmo: v('profileVenmo').replace(/^@/, ''),
+            cashapp: v('profileCashApp').replace(/^\$/, ''),
+            zelle: v('profileZelle'),
+            paypal: v('profilePaypal').replace(/^@/, '')
+          };
+          if (!prof.name) return;
+          const first = !this.getProfile();
+          const previous = this.getProfile();
+          try { localStorage.setItem(PROFILE_KEY, JSON.stringify(prof)); } catch (err) {}
+          this.applyProfile(prof, previous, first);
+          document.getElementById('profileModal').classList.add('hidden');
+          this.renderAll();
+          this.renderProfileSummary();
+          this.showToast(first ? 'Welcome, ' + prof.name + '!' : 'Profile saved');
+        });
+        document.getElementById('profileCancelBtn').addEventListener('click', () => document.getElementById('profileModal').classList.add('hidden'));
+        const editBtn = document.getElementById('editProfileBtn');
+        if (editBtn) editBtn.addEventListener('click', () => { this.projectModal.classList.add('hidden'); this.openProfileModal(false); });
+        this.renderProfileSummary();
+        if (!this.getProfile()) setTimeout(() => this.openProfileModal(true), 1500);
+      }
+
+      openProfileModal(firstRun) {
+        const prof = this.getProfile();
+        const me = prof || (this.freshInstall ? null : this.getActiveUser()) || {};
+        const set = (id, val) => { document.getElementById(id).value = val || ''; };
+        set('profileName', me.name); set('profileVenmo', me.venmo); set('profileCashApp', me.cashapp);
+        set('profileZelle', me.zelle); set('profilePaypal', me.paypal);
+        document.getElementById('profileModalTitle').textContent = firstRun ? 'Set up your profile' : 'Edit your profile';
+        document.getElementById('profileModalIntro').classList.toggle('hidden', !firstRun);
+        document.getElementById('profileCancelBtn').classList.toggle('hidden', firstRun);
+        document.getElementById('profileModal').classList.remove('hidden');
+      }
+
+      renderProfileSummary() {
+        const prof = this.getProfile();
+        const n = document.getElementById('profileSummaryName'); const h = document.getElementById('profileSummaryHandles');
+        if (!n || !h) return;
+        n.textContent = prof ? prof.name : 'Not set up yet';
+        const bits = prof ? [prof.venmo && 'Venmo @' + prof.venmo, prof.cashapp && 'Cash App $' + prof.cashapp, prof.zelle && 'Zelle ' + prof.zelle, prof.paypal && 'PayPal ' + prof.paypal].filter(Boolean) : [];
+        h.textContent = bits.length ? bits.join(' • ') : 'No payment handles yet';
+      }
+
+      // Ties this phone's profile to its partner entry in each project it belongs to.
+      applyProfile(prof, previous, first) {
+        const norm = (x) => String(x || '').trim().toLowerCase();
+        const copy = (pt) => { pt.name = prof.name; pt.venmo = prof.venmo; pt.cashapp = prof.cashapp; pt.zelle = prof.zelle; pt.paypal = prof.paypal; };
+        this.state.projects.forEach((proj) => {
+          let mine = null;
+          if (proj.sync && proj.sync.memberId) mine = proj.partners.find(pt => pt.id === proj.sync.memberId);
+          else if (previous) mine = proj.partners.find(pt => norm(pt.name) === norm(previous.name));
+          else mine = proj.partners.find(pt => norm(pt.name) === norm(prof.name));
+          if (!mine && first && this.freshInstall && proj.id === (INITIAL_DEMO_STATE.projects[0] || {}).id && !(proj.sync && proj.sync.memberId)) {
+            mine = proj.partners.find(pt => pt.id === this.state.activeUserId) || proj.partners[0]; // the sample project becomes yours
+          }
+          if (!mine) return;
+          copy(mine);
+          if (proj.id === this.state.activeProjectId || !(proj.sync && proj.sync.memberId)) this.state.activeUserId = mine.id;
+        });
+        this.saveState();
       }
 
       initSplashScreen() {
@@ -1648,6 +1769,7 @@
         this.itemEditId = document.getElementById('itemEditId');
         this.itemInputTitle = document.getElementById('itemInputTitle');
         this.itemInputPrice = document.getElementById('itemInputPrice');
+        this.itemInputCost = document.getElementById('itemInputCost');
         this.itemInputPlatform = document.getElementById('itemInputPlatform');
         this.itemInputAddedBy = document.getElementById('itemInputAddedBy');
         this.itemInputPhoto = document.getElementById('itemInputPhoto');
@@ -1859,7 +1981,7 @@
 
         if (this.createSoloProjectBtn) {
           this.createSoloProjectBtn.addEventListener('click', () => {
-            const currentUser = this.getActiveUser();
+            const currentUser = this.getProfile() || this.getActiveUser();
             this.showPrompt('Create Solo Project', 'Enter the name of your solo project:', 'Solo Flip #1', (name) => {
               const newProj = {
                 id: 'proj_' + Date.now(),
@@ -1889,16 +2011,20 @@
               id: 'proj_' + Date.now(),
               name: name,
               created: new Date().toISOString().split('T')[0],
-              partners: [
-                { id: 'p1', name: 'Alex', split: 50, venmo: 'alex-resell' },
-                { id: 'p2', name: 'Jordan', split: 50, venmo: 'jordan-flips' }
-              ],
+              partners: (() => {
+                const me = this.getProfile();
+                return [
+                  { id: 'p1', name: me ? me.name : 'Partner 1', split: 50, venmo: me ? me.venmo : '', cashapp: me ? me.cashapp : '', zelle: me ? me.zelle : '', paypal: me ? me.paypal : '' },
+                  { id: 'p2', name: 'Partner 2', split: 50, venmo: '' }
+                ];
+              })(),
               items: [],
               expenses: [],
               settlements: []
             };
             this.state.projects.push(newProj);
             this.state.activeProjectId = newProj.id;
+            this.state.activeUserId = 'p1';
             this.saveState();
             this.projectModal.classList.add('hidden');
             this.renderAll();
@@ -2045,6 +2171,8 @@
 
           const title = this.itemInputTitle.value.trim();
           const targetPrice = parseFloat(this.itemInputPrice.value) || 0;
+          const costRaw = this.itemInputCost ? this.itemInputCost.value.trim() : '';
+          const cost = costRaw === '' ? null : Math.max(0, parseFloat(costRaw) || 0);
           const platform = this.itemInputPlatform.value;
           const addedBy = this.itemInputAddedBy.value;
           const notes = this.itemInputNotes.value.trim();
@@ -2056,6 +2184,7 @@
             if (item) {
               item.title = title;
               item.targetPrice = targetPrice;
+              item.cost = cost;
               item.platform = platform;
               item.addedBy = addedBy;
               item.heldBy = this.itemInputHeldBy ? this.itemInputHeldBy.value : addedBy;
@@ -2082,6 +2211,7 @@
               id: newId,
               title,
               targetPrice,
+              cost,
               soldPrice: null,
               platformFees: 0,
               platform,
@@ -2255,6 +2385,7 @@
                 id: 'item_' + Date.now() + '_' + idx,
                 title: li.name,
                 targetPrice: cost > 0 ? Math.round(cost * 2 * 100) / 100 : 15.00,
+                cost: cost > 0 ? cost : null,
                 soldPrice: null,
                 platformFees: 0,
                 platform: 'Facebook Marketplace',
@@ -2266,7 +2397,7 @@
                 dateAdded: today,
                 dateSold: null,
                 photo: '',
-                notes: cost > 0 ? `Cost basis: $${cost.toFixed(2)} (from receipt)` : 'Imported from receipt'
+                notes: 'Imported from receipt'
               });
             });
             this.saveState();
@@ -2661,15 +2792,17 @@
         rows.push([]);
 
         rows.push(['INVENTORY']);
-        rows.push(['ID', 'Title', 'Status', 'Platform', 'Target Price', 'Sold Price', 'Platform Fees', 'Net Sale', 'Added By', 'Sold By', 'Collected By', 'Date Added', 'Date Sold', 'Notes']);
+        rows.push(['ID', 'Title', 'Status', 'Platform', 'Target Price', 'Cost', 'Sold Price', 'Platform Fees', 'Net Sale', 'Item Profit', 'Added By', 'Sold By', 'Collected By', 'Date Added', 'Date Sold', 'Notes']);
         project.items.forEach(i => {
           const netSale = i.status === 'sold' && i.soldPrice !== null ? (i.soldPrice - (i.platformFees || 0)).toFixed(2) : '';
           rows.push([
             i.id, i.title, i.status, i.platform,
             (i.targetPrice || 0).toFixed(2),
+            (i.cost !== null && i.cost !== undefined) ? i.cost.toFixed(2) : '',
             i.soldPrice !== null ? i.soldPrice.toFixed(2) : '',
             (i.platformFees || 0).toFixed(2),
             netSale,
+            (netSale !== '' && i.cost !== null && i.cost !== undefined) ? (Number(netSale) - i.cost).toFixed(2) : '',
             partnerName(i.addedBy), partnerName(i.soldBy), partnerName(i.collectedBy),
             i.dateAdded || '', i.dateSold || '', i.notes || ''
           ]);
@@ -2986,6 +3119,15 @@
           return;
         }
         const proj = this.getActiveProject();
+        if (!isSharedMember(proj)) {
+          const prof = this.getProfile();
+          const mine = prof && proj.partners.find(u => u.name.trim().toLowerCase() === prof.name.trim().toLowerCase());
+          if (mine) this.state.activeUserId = mine.id;
+          else if (prof && proj.partners.length > 1) {
+            this.showToast('Rename one partner to "' + prof.name + '" so this phone knows which partner you are.');
+            return;
+          }
+        }
         const me = this.getActiveUser();
         const cleanProj = syncView(proj);
         try {
@@ -4174,16 +4316,21 @@
             : `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">FOR SALE</span>`;
 
           const soldNet = isSold ? (item.soldPrice - (item.platformFees || 0)) : 0;
+          const hasCost = item.cost !== null && item.cost !== undefined;
+          const itemProfit = (isSold && hasCost) ? (soldNet - item.cost) : null;
           const priceBadge = isSold
             ? `<div class="text-right leading-tight min-w-[84px]">
                 <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Sold</span>
                 <span class="text-base font-extrabold text-emerald-400 mono block">$${item.soldPrice.toFixed(2)}</span>
                 <span class="text-[10px] text-slate-400 block mono">Listed $${item.targetPrice.toFixed(2)}</span>
-                <span class="text-[10px] font-semibold text-slate-300 block mono">Net $${soldNet.toFixed(2)}</span>
+                ${hasCost ? `<span class="text-[10px] text-slate-400 block mono">Paid $${item.cost.toFixed(2)}</span>
+                <span class="text-[10px] font-bold block mono ${itemProfit >= 0 ? 'text-sky-400' : 'text-rose-400'}">${itemProfit >= 0 ? '+' : '-'}$${Math.abs(itemProfit).toFixed(2)} profit</span>`
+                : `<span class="text-[10px] font-semibold text-slate-300 block mono">Net $${soldNet.toFixed(2)}</span>`}
                </div>`
             : `<div class="text-right leading-tight min-w-[84px]">
                 <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Asking</span>
                 <span class="text-base font-extrabold text-white mono block">$${item.targetPrice.toFixed(2)}</span>
+                ${hasCost ? `<span class="text-[10px] text-slate-400 block mono">Paid $${item.cost.toFixed(2)}</span>` : ''}
                </div>`;
 
           const photoHtml = item.photo
@@ -4235,6 +4382,10 @@
                     <span class="text-slate-400 block">Net Added to Pot:</span>
                     <span class="mono font-bold text-sky-400">+$${(item.soldPrice - (item.platformFees || 0)).toFixed(2)}</span>
                   </div>
+                  ${(item.cost !== null && item.cost !== undefined) ? `<div>
+                    <span class="text-slate-400 block">Item Profit (after cost):</span>
+                    <span class="mono font-bold ${(item.soldPrice - (item.platformFees || 0) - item.cost) >= 0 ? 'text-sky-400' : 'text-rose-400'}">${(item.soldPrice - (item.platformFees || 0) - item.cost) >= 0 ? '+' : '-'}$${Math.abs(item.soldPrice - (item.platformFees || 0) - item.cost).toFixed(2)}</span>
+                  </div>` : ''}
                 </div>
               ` : ''}
 
@@ -4380,6 +4531,7 @@
         this.itemModalTitle.innerHTML = '<span></span> Edit Item';
         this.itemInputTitle.value = item.title;
         this.itemInputPrice.value = item.targetPrice;
+        if (this.itemInputCost) this.itemInputCost.value = (item.cost === null || item.cost === undefined) ? '' : item.cost;
         this.itemInputPlatform.value = item.platform || 'Facebook Marketplace';
         this.itemInputNotes.value = item.notes || '';
 
