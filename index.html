@@ -3051,10 +3051,22 @@
       }
 
       async lookupBarcodeTitle(code) {
-        const setTitle = (t, msg) => {
+        const setTitle = async (t, msg, image) => {
           this.itemInputTitle.value = t;
           this.updateCompsLink && this.updateCompsLink();
           this.showToast(msg || ('Found: ' + t), 'Done');
+          // Product picture from the database, only when the user has not added their own
+          if (image && /^data:image\//.test(image) && !(this.photoPreviewImg.src || '').startsWith('data:image/')) {
+            try {
+              this.photoPreviewImg.src = image;
+              this.photoPreviewName.textContent = 'Product picture from barcode';
+              this.photoPreviewBox.classList.remove('hidden');
+            } catch {}
+          }
+          // Fill in a price guess too, like a photo scan does
+          if (this.tt().scan && !this.itemEditId.value && this.getWorkerUrl() && this.getTierState().isPro && !(parseFloat(this.itemInputPrice.value) > 0)) {
+            await this.identifyItemWithAI(true, t);
+          }
         };
         this.itemInputTitle.placeholder = 'Looking up barcode...';
         const workerUrl = this.getWorkerUrl();
@@ -3063,7 +3075,7 @@
             const res = await fetch(`${workerUrl}/lookup-barcode?code=${encodeURIComponent(code)}`);
             if (res.ok) {
               const data = await res.json();
-              if (data.found && data.title) { setTitle(data.title); return true; }
+              if (data.found && data.title) { await setTitle(data.title, null, data.image); return true; }
             }
           } catch {}
         }
@@ -3073,7 +3085,7 @@
             const olRes = await fetch(`https://openlibrary.org/isbn/${code}.json`);
             if (olRes.ok) {
               const book = await olRes.json();
-              if (book && book.title) { setTitle(book.title, 'Book found: ' + book.title); return true; }
+              if (book && book.title) { await setTitle(book.title, 'Book found: ' + book.title); return true; }
             }
           } catch {}
         }
@@ -3084,7 +3096,7 @@
               const d = await r.json();
               if (d && d.status === 1 && d.product && d.product.product_name) {
                 const b = d.product.brands ? String(d.product.brands).split(',')[0].trim() + ' ' : '';
-                setTitle(b + d.product.product_name); return true;
+                await setTitle(b + d.product.product_name); return true;
               }
             }
           } catch {}
@@ -3950,11 +3962,11 @@
         a.classList.remove('hidden');
       }
 
-      async identifyItemWithAI(auto = false) {
+      async identifyItemWithAI(auto = false, titleOnly = '') {
         if (!this.requireActive('use AI scans')) return;
         const workerUrl = this.getWorkerUrl();
         const imgData = this.photoPreviewImg?.src || '';
-        if (!imgData.startsWith('data:image/')) {
+        if (!titleOnly && !imgData.startsWith('data:image/')) {
           this.showToast('Attach an item photo first');
           return;
         }
@@ -3962,7 +3974,7 @@
         const status = document.getElementById('aiStatus');
         const orig = btn.textContent;
         btn.disabled = true;
-        if (status) status.textContent = 'Looking at your photo...';
+        if (status) status.textContent = titleOnly ? 'Estimating a price...' : 'Looking at your photo...';
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 25000);
         try {
@@ -3970,7 +3982,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-Install-Id': this.getInstallId() },
             signal: controller.signal,
-            body: JSON.stringify({ imageBase64: imgData, mimeType: 'image/jpeg' })
+            body: JSON.stringify(titleOnly ? { title: titleOnly } : { imageBase64: imgData, mimeType: 'image/jpeg' })
           });
           clearTimeout(timer);
           const data = await res.json();
@@ -3986,15 +3998,15 @@
             const opts = Array.from(this.itemInputPlatform.options).map(o => o.value);
             if (opts.includes(it.platform)) this.itemInputPlatform.value = it.platform;
           }
-          if (it.conditionNotes) this.itemInputNotes.value = it.conditionNotes;
+          if (it.conditionNotes && !titleOnly) this.itemInputNotes.value = it.conditionNotes;
           if (it.listingDescription) document.getElementById('itemListingText').value = it.listingDescription;
           this.renderPriceHelper(it);
           this.updateCompsLink();
-          if (status) status.textContent = 'Filled in. Check it over.';
+          if (status) status.textContent = titleOnly ? 'Price is a guess from the product name. Check it over.' : 'Filled in. Check it over.';
           this.triggerFeedback('success');
         } catch (err) {
           clearTimeout(timer);
-          if (status) status.textContent = 'Photo attached';
+          if (status) status.textContent = titleOnly ? 'Barcode matched' : 'Photo attached';
           this.showToast(err.name === 'AbortError' ? 'Photo lookup timed out (25s)' : ('AI error: ' + err.message));
         } finally {
           btn.disabled = false;
