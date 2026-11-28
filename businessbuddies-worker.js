@@ -134,7 +134,10 @@ async function askGemini(env, { prompt, rawBase64, mimeType, temperature, asText
     });
     if (!res.ok) {
       const errText = await res.text();
-      return { response: jsonResponse({ error: 'Gemini API error', detail: errText.slice(0, 200) }, 502) };
+      let why = errText.slice(0, 200);
+      try { why = (JSON.parse(errText).error || {}).message || why; } catch {}
+      why = String(why).replace(/AIza[0-9A-Za-z_-]+/g, '[key]').slice(0, 160);
+      return { response: jsonResponse({ error: `Gemini ${res.status}: ${why}`, detail: why }, 502) };
     }
     const data = await res.json();
     const text = (data?.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('') || (asText ? '' : '{}');
