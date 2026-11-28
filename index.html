@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Business Buddies • Multi Partner Side Hustle Manager</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17" crossorigin="anonymous"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" crossorigin="anonymous">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -175,8 +175,8 @@
     body.light-mode #openAddItemModalBtn, body.light-mode #openAddItemModalBtn span { color: #ffffff !important; }
     body.light-mode .tab-ico span { color: #ffffff !important; }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/polyfill.min.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/polyfill.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-sky-500 selection:text-slate-950 pb-28">
 
@@ -488,7 +488,7 @@
         <div class="pt-2 border-t border-slate-800">
           <div class="flex items-center justify-between mb-2">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Settlement Activity History</h3>
-            <button id="clearSettlementHistoryBtn" class="text-[11px] text-slate-500 hover:text-slate-300">Clear History</button>
+            <button id="clearSettlementHistoryBtn" class="hidden text-[11px] text-slate-500 hover:text-slate-300">Clear History</button>
           </div>
           <div id="settlementHistoryContainer" class="space-y-2 text-xs">
             <!-- Populated via JS -->
@@ -779,6 +779,10 @@
 
         <!-- Final Sold Price -->
         <div>
+          <label for="soldInputDate" class="block font-semibold text-slate-300 mb-1">Date sold</label>
+          <input type="date" id="soldInputDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-sky-500">
+        </div>
+        <div>
           <label for="soldInputPrice" class="block font-semibold text-slate-300 mb-1">Final Agreed Sold Price ($) *</label>
           <div class="relative">
             <span class="absolute left-3 top-2 text-slate-500 font-bold">$</span>
@@ -873,6 +877,11 @@
         <div>
           <label for="expInputTitle" class="block font-semibold text-slate-300 mb-1">Expense Description *</label>
           <input type="text" id="expInputTitle" required placeholder="e.g. U-Haul rental, storage fee, gas..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition">
+        </div>
+
+        <div>
+          <label for="expInputDate" class="block font-semibold text-slate-300 mb-1">Date</label>
+          <input type="date" id="expInputDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-sky-500">
         </div>
 
         <div>
@@ -1281,6 +1290,7 @@
         soldPrice: (x.soldPrice === null || x.soldPrice === undefined || x.soldPrice === '') ? null : num(x.soldPrice),
         status: x.status === 'sold' ? 'sold' : 'active'
       }));
+      q.items.forEach((it) => { if (it.status === 'sold' && it.soldPrice === null) it.soldPrice = 0; });
       q.items.forEach((it) => { if (it.cost === undefined) delete it.cost; else if (it.cost === null || it.cost === '') it.cost = null; else it.cost = num(it.cost); });
       q.expenses = list(q.expenses).map((x) => Object.assign({}, x, { id: str(x.id), title: str(x.title), amount: num(x.amount) }));
       q.settlements = list(q.settlements).map((x) => Object.assign({}, x, { id: str(x.id), from: str(x.from), to: str(x.to), amount: num(x.amount) }));
@@ -2389,7 +2399,7 @@
         };
         this.openAddItemModalBtn.addEventListener('click', openItemModal);
         this.emptyStateAddBtn.addEventListener('click', openItemModal);
-        this.closeItemModalBtn.addEventListener('click', () => this.itemModal.classList.add('hidden'));
+        this.closeItemModalBtn.addEventListener('click', () => { this.stopBarcodeScanner(); this.itemModal.classList.add('hidden'); });
         this.cancelItemModalBtn.addEventListener('click', () => this.itemModal.classList.add('hidden'));
 
         // Photo Upload Handling (Compressed JPEG -> IndexedDB on save)
@@ -2522,7 +2532,7 @@
             item.collectedBy = this.soldInputCollectedBy.value;
             item.platform = this.soldInputPlatform.value;
             item.status = 'sold';
-            item.dateSold = todayLocal();
+            { const d = document.getElementById('soldInputDate'); item.dateSold = (d && /^\d{4}-\d{2}-\d{2}$/.test(d.value) && d.value <= todayLocal()) ? d.value : todayLocal(); }
 
             this.saveState();
             this.markSoldModal.classList.add('hidden');
@@ -2589,6 +2599,8 @@
           const title = this.expInputTitle.value.trim();
           const amount = Math.round((parseFloat(this.expInputAmount.value) || 0) * 100) / 100;
           const category = this.expInputCategory.value || 'Expense';
+          const dateInput = document.getElementById('expInputDate');
+          const dateVal = (dateInput && /^\d{4}-\d{2}-\d{2}$/.test(dateInput.value) && dateInput.value <= todayLocal()) ? dateInput.value : todayLocal();
 
           const paidShares = {};
           let allocated = 0;
@@ -2625,6 +2637,7 @@
               existing.paidBy = paidBy;
               existing.paidShares = paidShares;
               existing.category = category;
+              existing.date = dateVal;
               if (receiptPhoto) {
                 existing.receiptPhoto = receiptPhoto;
               } else if (!rawReceipt) {
@@ -2640,7 +2653,7 @@
               paidBy,
               paidShares,
               category,
-              date: todayLocal(),
+              date: dateVal,
               receiptPhoto
             });
             this.showToast('Logged expense of $' + amount.toFixed(2));
@@ -3319,6 +3332,9 @@
           if (r.category && this.expInputCategory) {
             this.expInputCategory.value = r.category;
           }
+          if (typeof r.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date <= todayLocal()) {
+            const d = document.getElementById('expInputDate'); if (d) d.value = r.date; // the date printed on the receipt
+          }
           this.lastOcrLineItems = Array.isArray(r.lineItems) ? r.lineItems.filter(x => x && x.name) : [];
           if (this.receiptImportInvRow && this.receiptAutoImportInvCheck && this.receiptAutoImportInvLabel) {
             if (this.lastOcrLineItems.length > 0) {
@@ -3633,6 +3649,23 @@
       }
 
       async pullActiveProjectSync(silent = false) {
+        if (this._syncBusy) { this._pullQueued = true; return; }
+        this._syncBusy = true;
+        try { await this._pullNow(silent); } finally { this._syncBusy = false; this._drainSync(); }
+      }
+
+      async pushActiveProjectSync(silent = false, attempt = 0) {
+        if (this._syncBusy) { this._pushQueued = [silent, attempt]; return; }
+        this._syncBusy = true;
+        try { await this._pushNow(silent, attempt); } finally { this._syncBusy = false; this._drainSync(); }
+      }
+
+      _drainSync() {
+        if (this._pushQueued) { const q = this._pushQueued; this._pushQueued = null; this.pushActiveProjectSync(q[0], q[1]); }
+        else if (this._pullQueued) { this._pullQueued = false; this.pullActiveProjectSync(true); }
+      }
+
+      async _pullNow(silent = false) {
         const workerUrl = this.getWorkerUrl();
         const proj = this.getActiveProject();
         if (!workerUrl || !proj || !proj.sync || !proj.sync.code || !proj.sync.secret || proj.sync.revoked) return;
@@ -3736,7 +3769,7 @@
         this.renderAll();
       }
 
-      async pushActiveProjectSync(silent = false, attempt = 0) {
+      async _pushNow(silent = false, attempt = 0) {
         if (!this.getTierState().isPro) return; // read-only after the trial: nothing new goes out
         const workerUrl = this.getWorkerUrl();
         const proj = this.getActiveProject();
@@ -4132,6 +4165,7 @@
         this.expenseForm.reset();
         this.expSharesManuallyEdited = false;
         this.lastOcrLineItems = [];
+        { const d = document.getElementById('expInputDate'); if (d) { d.max = todayLocal(); d.value = todayLocal(); } }
         if (this.receiptImportInvRow) this.receiptImportInvRow.classList.add('hidden');
         if (this.receiptAutoImportInvCheck) this.receiptAutoImportInvCheck.checked = false;
         this.receiptPreviewBox.classList.add('hidden');
@@ -4147,6 +4181,7 @@
           this.expInputTitle.value = exp.title || '';
           this.expInputAmount.value = (exp.amount || 0).toFixed(2);
           this.expInputCategory.value = exp.category || 'Expense';
+          { const d = document.getElementById('expInputDate'); if (d && exp.date) d.value = exp.date; }
 
           if (exp.paidShares && typeof exp.paidShares === 'object') {
             initialShares = { ...exp.paidShares };
@@ -4625,8 +4660,8 @@
         // 3. Adjust for manual settlements recorded in history
         project.settlements.forEach(s => {
           if (s.status === 'pending') return; // a payment only counts once the other person has confirmed it
-          const payer = project.partners.find(p => (s.fromId && p.id === s.fromId) || p.name === s.from);
-          const payee = project.partners.find(p => (s.toId && p.id === s.toId) || p.name === s.to);
+          const payer = project.partners.find(p => s.fromId ? p.id === s.fromId : p.name === s.from);
+          const payee = project.partners.find(p => s.toId ? p.id === s.toId : p.name === s.to);
           if (payer && payee) {
             // Payer handed cash to payee: payer holds LESS cash, payee holds MORE cash
             collectedByPartner[payer.id] -= s.amount;
@@ -5458,6 +5493,7 @@
         this.soldItemTitle.textContent = item.title;
         this.soldItemTargetPrice.textContent = `$${item.targetPrice.toFixed(2)}`;
         this.soldInputPrice.value = item.targetPrice.toFixed(2);
+        { const d = document.getElementById('soldInputDate'); if (d) { d.max = todayLocal(); d.value = todayLocal(); } }
         this.soldInputFees.value = '0.00';
         this.setOptions(this.soldInputPlatform, this.tt().platforms, item.platform || this.tt().platforms[0]);
 
@@ -6007,6 +6043,14 @@
           const deleteBtn = row.querySelector('.delete-partner-btn');
           if (deleteBtn) {
             deleteBtn.addEventListener('click', () => {
+              const norm = (x) => String(x || '').trim().toLowerCase();
+              const hasRecords = project.items.some(i => i.addedBy === partner.id || i.soldBy === partner.id || i.collectedBy === partner.id)
+                || project.expenses.some(x => x.paidBy === partner.id || (x.paidShares && Number(x.paidShares[partner.id]) > 0))
+                || project.settlements.some(x => x.fromId === partner.id || x.toId === partner.id || ((!x.fromId || !x.toId) && (norm(x.from) === norm(partner.name) || norm(x.to) === norm(partner.name))));
+              if (hasRecords) {
+                this.showToast(`${partner.name} has sales, expenses or payments in this project, so they cannot be removed without breaking everyone's balances. Set their split to 0% instead.`, 'Warning');
+                return;
+              }
               this.showConfirm('Remove Partner', `Remove partner ${partner.name} from project?`, () => {
                 project.partners = project.partners.filter(p => p.id !== partner.id);
                 if (project.partners.length === 1) {
@@ -6110,11 +6154,17 @@
         }).catch((err) => {
           console.warn('SW registration failed:', err);
         });
-        let refreshing = false;
+        // The first visit (no controller yet) never reloads. When an update arrives later, the person chooses when to reload,
+        // so a half-filled form is not lost.
+        const hadController = !!navigator.serviceWorker.controller;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (refreshing) return;
-          refreshing = true;
-          window.location.reload();
+          if (!hadController || document.getElementById('updateBanner')) return;
+          const b = document.createElement('button');
+          b.id = 'updateBanner'; b.type = 'button';
+          b.className = 'fixed left-1/2 -translate-x-1/2 bottom-24 z-[90] px-4 min-h-[44px] rounded-full bg-sky-600 text-white text-xs font-bold shadow-lg';
+          b.textContent = 'Update ready. Tap to reload.';
+          b.addEventListener('click', () => window.location.reload());
+          document.body.appendChild(b);
         });
       });
     }
