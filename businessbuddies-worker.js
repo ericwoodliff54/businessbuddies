@@ -5,7 +5,7 @@
  *   POST /identify-item        -> Gemini Vision single item identification
  *   POST /batch-identify-items -> Gemini Vision multi-item identification
  *   POST /ask-project          -> Gemini text Q&A over a project's data sent by the app (read-only, counts toward the monthly AI cap)
- *   GET  /lookup-barcode       -> Fast ISBN / UPC title lookup (Open Library + optional KV cache)
+ *   GET  /lookup-barcode       -> ISBN / UPC title lookup (Open Library, Google Books, UPCitemdb, Open Products/Food/Beauty/Pet Food Facts; cached; optional AI search with ?ai=1)
  *   POST /sync/create, /sync/claim, /sync/recover, /sync/recovery, /sync/invite, /sync/reset, /sync/proposal, /sync/push; GET /sync/pull -> partner sync, one device per partner
  *   POST /register             -> gives a new install a signed token and starts its server-side trial clock
  *   GET  /entitlement          -> trial / paid status and this month's AI use for the calling install
@@ -446,70 +446,105 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
     const trace = []; // shown on a miss so we can see which lookup said what
     const debug = url.searchParams.get('debug') === '1';
 
-    // 1. Optional KV cache check
-    if (env.BB_CATALOG_DB) {
+    const cacheKv = env.BB_CATALOG_DB || env.BB_SYNC_DB || null; // a product's name never changes, so it is kept for months
+    const wantAi = url.searchParams.get('ai') === '1'; // the AI web search costs a scan, so the app only asks for it after the person agrees
+    const isUpc = /^\d{8,14}$/.test(code);
+    const isIsbn = /^(978|979)\d{10}$/.test(code) || /^\d{9}[0-9X]$/.test(code);
+
+    // 1. Cache
+    if (cacheKv) {
       try {
-        const cached = await env.BB_CATALOG_DB.get(`barcode:${code}`, 'json');
-        if (cached && cached.title) return jsonResponse({ found: true, ...cached, source: 'kv' });
+        const cached = await cacheKv.get(`barcode:${code}`, 'json');
+        if (cached && cached.title) return jsonResponse({ found: true, ...cached, source: 'cache' });
       } catch {}
     }
 
-    // 2. ISBN lookup via Open Library (books/media)
-    if (/^(978|979)\d{10}$/.test(code) || /^\d{9}[0-9X]$/.test(code)) {
+    const getJson = async (u, headers, label, ms = 6000) => {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), ms);
       try {
-        const olRes = await fetch(`https://openlibrary.org/isbn/${code}.json`);
-        if (olRes.ok) {
-          const book = await olRes.json();
-          if (book && book.title) {
-            const payload = { title: book.title, brand: 'Book / ISBN', category: 'Media' };
-            if (env.BB_CATALOG_DB) {
-              env.BB_CATALOG_DB.put(`barcode:${code}`, JSON.stringify(payload)).catch(() => {});
-            }
-            return jsonResponse({ found: true, ...payload, source: 'openlibrary' });
-          }
+        const r = await fetch(u, { headers: Object.assign({ Accept: 'application/json', 'User-Agent': 'BusinessBuddies/2.1 (twinravensdigital.com)' }, headers || {}), signal: ctl.signal });
+        trace.push(`${label} ${r.status}`);
+        if (r.status === 429) return { limited: true, retryAfter: parseInt(r.headers.get('Retry-After') || '0', 10) || 0 };
+        if (!r.ok) return null;
+        return { data: await r.json() };
+      } catch (e) {
+        trace.push(`${label} ${e && e.name === 'AbortError' ? 'timeout' : 'error'}`);
+        return null;
+      } finally { clearTimeout(t); }
+    };
+    const finish = async (payload, source) => {
+      if (payload.imageUrl) { payload.image = await fetchImageDataUrl(payload.imageUrl); trace.push(payload.image ? 'image ok' : 'image download failed'); }
+      delete payload.imageUrl;
+      if (cacheKv) { const { image, ...cacheable } = payload; cacheKv.put(`barcode:${code}`, JSON.stringify(cacheable), { expirationTtl: 90 * 86400 }).catch(() => {}); }
+      return jsonResponse({ found: true, ...payload, source, ...(debug ? { trace } : {}) });
+    };
+    const clip = (v, n) => String(v || '').slice(0, n);
+    const httpsUrl = (u) => { const x = String(u || '').replace(/^http:\/\//, 'https://'); return /^https:\/\//.test(x) ? x : ''; };
+
+    // 2. Books: Open Library, then Google Books
+    if (isIsbn) {
+      const ol = await getJson(`https://openlibrary.org/isbn/${code}.json`, null, 'openlibrary');
+      if (ol && ol.data && ol.data.title) return await finish({ title: clip(ol.data.title, 140), brand: 'Book / ISBN', category: 'Media' }, 'openlibrary');
+      const gb = await getJson(`https://www.googleapis.com/books/v1/volumes?q=isbn:${code}&maxResults=1`, null, 'googlebooks');
+      const vol = gb && gb.data && Array.isArray(gb.data.items) ? gb.data.items[0] : null;
+      if (vol && vol.volumeInfo && vol.volumeInfo.title) {
+        const v = vol.volumeInfo;
+        return await finish({ title: clip(v.subtitle ? `${v.title}: ${v.subtitle}` : v.title, 140), brand: 'Book / ISBN', category: 'Media', imageUrl: httpsUrl(v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail)) }, 'googlebooks');
+      }
+    }
+
+    // 3. Product databases, all asked at the same time
+    let limited = false;
+    if (isUpc) {
+      const upc12 = code.length === 13 && code[0] === '0' ? code.slice(1) : code;
+      const ean13 = code.length === 12 ? '0' + code : code;
+      // UPCitemdb: the free "trial" address is capped per network address per day, and Cloudflare shares addresses, so it often says no.
+      // When it does, stop asking for a while instead of burning every scan on a refusal. A paid key (UPCITEMDB_KEY) lifts this.
+      const upcHeaders = env.UPCITEMDB_KEY ? { user_key: env.UPCITEMDB_KEY, key_type: '3scale' } : null;
+      const upcUrl = `https://api.upcitemdb.com/prod/${env.UPCITEMDB_KEY ? 'v1' : 'trial'}/lookup?upc=${upc12}`;
+      const blockKey = 'barcode-upc-block';
+      const askUpc = async () => {
+        if (!env.UPCITEMDB_KEY && env.BB_SYNC_DB) {
+          try { if (await env.BB_SYNC_DB.get(blockKey)) { trace.push('upcitemdb paused (limit)'); limited = true; return null; } } catch {}
         }
-      } catch {}
-    }
-
-    // 3. Product UPC / EAN (general merchandise, then food/grocery)
-    if (/^\d{8,14}$/.test(code)) {
-      const save = async (payload, source) => {
-        if (payload.imageUrl) { payload.image = await fetchImageDataUrl(payload.imageUrl); trace.push(payload.image ? 'image ok' : 'image download failed'); }
-        else trace.push('database has no picture');
-        delete payload.imageUrl;
-        if (env.BB_CATALOG_DB) { const { image, ...cacheable } = payload; env.BB_CATALOG_DB.put(`barcode:${code}`, JSON.stringify(cacheable)).catch(() => {}); }
-        return jsonResponse({ found: true, ...payload, source, ...(debug ? { trace } : {}) });
+        const r = await getJson(upcUrl, upcHeaders, 'upcitemdb');
+        if (r && r.limited) {
+          limited = true;
+          if (env.BB_SYNC_DB) env.BB_SYNC_DB.put(blockKey, '1', { expirationTtl: Math.max(60, r.retryAfter || 3600) }).catch(() => {});
+          return null;
+        }
+        const it = r && r.data && Array.isArray(r.data.items) ? r.data.items[0] : null;
+        return it && it.title ? { title: clip(it.title, 140), brand: clip(it.brand, 60), category: clip(it.category, 80), imageUrl: Array.isArray(it.images) ? it.images.map(httpsUrl).find(Boolean) : '' } : null;
       };
-      try {
-        const r = await fetch(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code.length === 13 && code[0] === '0' ? code.slice(1) : code}`, { headers: { Accept: 'application/json' } });
-        trace.push(`upcitemdb ${r.status}`);
-        if (r.ok) {
-          const d = await r.json();
-          const it = d && Array.isArray(d.items) ? d.items[0] : null;
-          if (it && it.title) {
-            return await save({ title: String(it.title).slice(0, 140), brand: String(it.brand || '').slice(0, 60), category: String(it.category || '').slice(0, 80), imageUrl: Array.isArray(it.images) ? it.images.map((u) => String(u).replace(/^http:\/\//, 'https://')).find((u) => /^https:\/\//.test(u)) : '' }, 'upcitemdb');
-          }
-        }
-      } catch (e) { trace.push('upcitemdb error ' + String(e && e.message).slice(0, 60)); }
-      try {
-        const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code.length === 12 ? '0' + code : code}.json?fields=product_name,brands,categories,image_front_url`, { headers: { 'User-Agent': 'BusinessBuddies/2.0' } });
-        trace.push(`openfoodfacts ${r.status}`);
-        if (r.ok) {
-          const d = await r.json();
-          const pr = d && d.status === 1 ? d.product : null;
-          if (pr && pr.product_name) {
-            const title = pr.brands ? `${String(pr.brands).split(',')[0].trim()} ${pr.product_name}` : pr.product_name;
-            return await save({ title: String(title).slice(0, 140), brand: String(pr.brands || '').slice(0, 60), category: String(pr.categories || '').slice(0, 80), imageUrl: /^https:\/\//.test(pr.image_front_url || '') ? pr.image_front_url : '' }, 'openfoodfacts');
-          }
-        }
-      } catch {}
+      const askOff = (host, label) => async () => {
+        const r = await getJson(`https://${host}/api/v2/product/${ean13}.json?fields=product_name,brands,categories,image_front_url`, null, label);
+        const pr = r && r.data && r.data.status === 1 ? r.data.product : null;
+        if (!pr || !pr.product_name) return null;
+        const first = pr.brands ? String(pr.brands).split(',')[0].trim() : '';
+        const title = first && !String(pr.product_name).toLowerCase().includes(first.toLowerCase()) ? `${first} ${pr.product_name}` : pr.product_name;
+        return { title: clip(title, 140), brand: clip(pr.brands, 60), category: clip(pr.categories, 80), imageUrl: httpsUrl(pr.image_front_url) };
+      };
+      const sources = [
+        ['upcitemdb', askUpc],
+        ['openproductsfacts', askOff('world.openproductsfacts.org', 'openproductsfacts')],
+        ['openfoodfacts', askOff('world.openfoodfacts.org', 'openfoodfacts')],
+        ['openbeautyfacts', askOff('world.openbeautyfacts.org', 'openbeautyfacts')],
+        ['openpetfoodfacts', askOff('world.openpetfoodfacts.org', 'openpetfoodfacts')],
+      ];
+      const results = await Promise.all(sources.map(([, fn]) => fn().catch(() => null)));
+      for (let i = 0; i < sources.length; i++) {
+        if (results[i]) return await finish(results[i], sources[i][0]);
+      }
     }
 
-    // 4. Last resort: ask Gemini with Google Search which product owns this UPC (counts as one AI use)
-    if (/^\d{8,14}$/.test(code) && env.GEMINI_API_KEY) {
-      const capped = who.ent.status === 'expired' ? jsonResponse({}, 402) : await aiCapCheck(env, who);
-      if (capped) trace.push(who.ent.status === 'expired' ? 'trial ended' : 'ai cap reached');
-      if (!capped) {
+    // 4. Optional last resort, only when the person said yes: ask Gemini with Google Search (counts as one AI scan)
+    let aiAvailable = false;
+    if (isUpc && env.GEMINI_API_KEY && who.ent.status !== 'expired') {
+      const capped = await aiCapCheck(env, who);
+      if (capped) trace.push('ai cap reached');
+      else if (!wantAi) aiAvailable = true;
+      else {
         const out = await askGemini(env, {
           prompt: `Search the web for the product with barcode (UPC/EAN) ${code}. Reply with ONLY the product name as sold (brand + product, under 90 characters). If you cannot find it with confidence, reply exactly UNKNOWN.`,
           temperature: 0, asText: true, grounded: true,
@@ -522,7 +557,7 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
     }
 
     if (!env.GEMINI_API_KEY) trace.push('no GEMINI_API_KEY');
-    return jsonResponse({ found: false, code, trace, v: 'bb-43' });
+    return jsonResponse({ found: false, code, reason: limited ? 'limit' : 'notfound', aiAvailable, trace, v: 'bb-44' });
   }
 
   // --- INSTALL TOKENS, TRIAL AND PAID STATUS ---

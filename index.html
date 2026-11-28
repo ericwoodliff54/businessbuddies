@@ -650,7 +650,13 @@
             <button type="button" id="removePhotoBtn" class="text-slate-500 hover:text-rose-400 text-xs px-2 min-h-[44px]">Remove</button>
           </div>
           <button type="button" id="aiIdentifyItemBtn" class="w-full py-2 px-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition">Fill in again from photo</button>
+          <label class="flex items-start gap-2 text-[11px] text-slate-400 leading-snug cursor-pointer">
+            <input type="checkbox" id="autoAiToggle" class="mt-0.5 accent-sky-500">
+            <span>Fill in automatically when I add a photo or scan a barcode. Each fill-in uses one of your monthly AI scans. <span id="aiLeftText" class="text-slate-500"></span></span>
+          </label>
         </div>
+
+        <button type="button" id="aiEstimateBtn" class="hidden w-full py-2 px-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition">Estimate a price with AI (uses 1 scan)</button>
 
         <!-- Title + barcode -->
         <div>
@@ -1762,9 +1768,11 @@
         }
         if (!skipRemotePush) {
           const proj = this.getActiveProject();
-          if (proj && proj.sync && proj.sync.code && proj.sync.secret && this.getWorkerUrl()) {
+          if (proj && proj.sync && proj.sync.code && proj.sync.secret && !proj.sync.revoked && this.getWorkerUrl()) {
+            // Remember which project has unsent edits, so switching projects before the push fires can't strand them.
+            this.setSyncDirty(proj, true);
             clearTimeout(this.syncPushTimer);
-            this.syncPushTimer = setTimeout(() => this.pushActiveProjectSync(true), 1200);
+            this.syncPushTimer = setTimeout(() => this.pushDirtyProjects(true), 1200);
           }
         }
       }
@@ -2412,9 +2420,10 @@
               this.photoPreviewName.textContent = file.name + ' (compressed)';
               this.photoPreviewBox.classList.remove('hidden');
               const st = document.getElementById('aiStatus'); if (st) st.textContent = 'Photo attached';
-              // New item with no title yet: snapping the photo is the request to fill it in.
+              // Only fills in on its own when the person turned that on; otherwise they choose.
               if (this.tt().scan && !this.itemEditId.value && !this.itemInputTitle.value.trim() && this.getWorkerUrl() && this.getTierState().isPro) {
-                this.identifyItemWithAI(true);
+                if (this.autoAiOn()) this.identifyItemWithAI(true);
+                else if (st) st.textContent = 'Photo attached. Tap "Fill in again from photo" to have AI fill it in (uses 1 scan).';
               }
             } catch (err) {
               this.showToast('Could not process photo');
@@ -2787,7 +2796,14 @@
             this.pullActiveProjectSync(true);
           }
         });
-        setTimeout(() => this.pullActiveProjectSync(true), 1600);
+        setTimeout(() => {
+          // Anything that changed since the last successful sync (including from older app versions) still needs sending.
+          this.state.projects.forEach((p) => {
+            if (p.sync && p.sync.code && p.sync.secret && !p.sync.revoked && p.sync.base && !p.sync.dirty && stable(syncView(p)) !== stable(p.sync.base)) this.setSyncDirty(p, true);
+          });
+          this.pushDirtyProjects(true);
+          this.pullActiveProjectSync(true);
+        }, 1600);
         setInterval(() => { if (!document.hidden) this.pullActiveProjectSync(true); }, 25000);
 
 
@@ -2871,6 +2887,18 @@
         }
         if (this.aiIdentifyItemBtn) {
           this.aiIdentifyItemBtn.addEventListener('click', () => this.identifyItemWithAI());
+          const autoT = document.getElementById('autoAiToggle');
+          if (autoT) {
+            autoT.checked = this.autoAiOn();
+            autoT.addEventListener('change', () => { try { localStorage.setItem('bb_auto_ai', autoT.checked ? '1' : '0'); } catch {} });
+          }
+          const estBtn = document.getElementById('aiEstimateBtn');
+          if (estBtn) estBtn.addEventListener('click', () => {
+            const t = this.itemInputTitle.value.trim();
+            if (!t) { this.showToast('Add an item name first'); return; }
+            this.identifyItemWithAI(true, t);
+          });
+          this.refreshAiLeft();
         }
         const recalcAutoFee = () => {
           if (!this.soldAutoFeeCheck || !this.soldAutoFeeCheck.checked) return;
@@ -2897,17 +2925,14 @@
 
         setInterval(() => {
           if (!document.hidden && navigator.onLine) {
-            if (localStorage.getItem('businessbuddies_pending_sync') === '1') {
-              this.pushActiveProjectSync(true);
-            } else {
-              this.pullActiveProjectSync(true);
+            if (this.dirtySharedProjects().length) {
+              this.pushDirtyProjects(true);
             }
+            this.pullActiveProjectSync(true);
           }
         }, 25000);
         window.addEventListener('online', () => {
-          if (localStorage.getItem('businessbuddies_pending_sync') === '1') {
-            this.pushActiveProjectSync(true);
-          }
+          this.pushDirtyProjects(true);
         });
 
         if (this.shareSummaryBtn) {
@@ -3231,7 +3256,7 @@
         const setTitle = async (t, msg, image) => {
           t = String(t).replace(/[\u201C\u201D"]/g, '').replace(/\s+/g, ' ').trim();
           this.itemInputTitle.value = t;
-          const st0 = document.getElementById('aiStatus'); if (st0) st0.textContent = 'Barcode matched. Estimating a price... (app v50)';
+          const st0 = document.getElementById('aiStatus'); if (st0) st0.textContent = 'Barcode matched';
           this.updateCompsLink && this.updateCompsLink();
           this.showToast(msg || ('Found: ' + t), 'Done');
           // Product picture from the database, only when the user has not added their own
@@ -3244,23 +3269,40 @@
           }
           // Fill in a price guess too, like a photo scan does
           if (this.tt().scan && !this.itemEditId.value && this.getWorkerUrl() && this.getTierState().isPro && !(parseFloat(this.itemInputPrice.value) > 0)) {
-            await this.identifyItemWithAI(true, t);
+            if (this.autoAiOn()) await this.identifyItemWithAI(true, t);
+            else {
+              const est = document.getElementById('aiEstimateBtn'); if (est) est.classList.remove('hidden');
+              const st1 = document.getElementById('aiStatus'); if (st1) st1.textContent = 'Barcode matched';
+            }
           }
         };
         this.itemInputTitle.placeholder = 'Looking up barcode...';
         const workerUrl = this.getWorkerUrl();
+        let workerAnswered = false, missInfo = null;
+        const askWorker = async (withAi) => {
+          const res = await this.workerFetch(`${workerUrl}/lookup-barcode?code=${encodeURIComponent(code)}${withAi ? '&ai=1' : ''}`);
+          if (!res.ok) { this.lastBarcodeTrace = 'worker ' + res.status; return null; }
+          const data = await res.json();
+          this.lastBarcodeTrace = Array.isArray(data.trace) ? data.trace.join(', ') : '';
+          return data;
+        };
         if (workerUrl) {
           try {
-            const res = await this.workerFetch(`${workerUrl}/lookup-barcode?code=${encodeURIComponent(code)}`);
-            if (res.ok) {
-              const data = await res.json();
-              this.lastBarcodeTrace = Array.isArray(data.trace) ? data.trace.join(', ') : '';
+            let data = await askWorker(false);
+            if (data) {
+              workerAnswered = true;
               if (data.found && data.title) { await setTitle(data.title, null, data.image); return true; }
-            } else { this.lastBarcodeTrace = 'worker ' + res.status; }
+              // Nothing in the free databases. The AI web search costs a scan, so it only runs if the person allows it.
+              if (data.aiAvailable && this.autoAiOn()) {
+                data = await askWorker(true);
+                if (data && data.found && data.title) { await setTitle(data.title); if (this._ent && this._ent.ai) this._ent.ai.used++; this.refreshAiLeft(); return true; }
+              }
+              missInfo = data;
+            }
           } catch (e) { this.lastBarcodeTrace = 'worker unreachable'; }
         } else { this.lastBarcodeTrace = 'no worker URL set'; }
         // Direct fallbacks when the worker is unset or unreachable
-        if (/^(978|979)\d{10}$/.test(code) || /^\d{9}[0-9X]$/.test(code)) {
+        if (!workerAnswered && (/^(978|979)\d{10}$/.test(code) || /^\d{9}[0-9X]$/.test(code))) {
           try {
             const olRes = await fetch(`https://openlibrary.org/isbn/${code}.json`);
             if (olRes.ok) {
@@ -3269,7 +3311,7 @@
             }
           } catch {}
         }
-        if (/^\d{8,14}$/.test(code)) {
+        if (!workerAnswered && /^\d{8,14}$/.test(code)) {
           try {
             const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands`);
             if (r.ok) {
@@ -3282,9 +3324,19 @@
           } catch {}
         }
         this.itemInputTitle.placeholder = 'Item name';
-        this.showToast(`Barcode ${code} not in database, type the name`, 'Photo');
+        const busy = missInfo && missInfo.reason === 'limit';
+        this.showToast(busy ? `Barcode ${code}: the product database is busy. Try again later or type the name` : `Barcode ${code} not in database, type the name`, 'Photo');
         const st = document.getElementById('aiStatus');
-        if (st) st.textContent = `Barcode ${code}: no match${this.lastBarcodeTrace ? ' (' + this.lastBarcodeTrace + ')' : ''}. Type the name or snap a photo for AI.`;
+        if (st) st.textContent = `Barcode ${code}: no match${busy ? ' (the free database is busy right now)' : ''}. Type the name${missInfo && missInfo.aiAvailable ? ', or let AI search the web' : ' or snap a photo for AI'}.`;
+        if (missInfo && missInfo.aiAvailable) {
+          this.showConfirm('Search the web with AI?', `Barcode ${code} is not in the free product databases. AI can search the web for it. This uses 1 of your monthly AI scans. ${this.aiLeftText()}`, async () => {
+            try {
+              const d2 = await askWorker(true);
+              if (d2 && d2.found && d2.title) { await setTitle(d2.title); if (this._ent && this._ent.ai) this._ent.ai.used++; this.refreshAiLeft(); }
+              else this.showToast('AI could not find that barcode. Type the name instead.');
+            } catch { this.showToast('Lookup failed. Type the name instead.'); }
+          }, false);
+        }
         try { this.itemInputTitle.focus(); } catch {}
         return false;
       }
@@ -3465,7 +3517,8 @@
           base,
           members: data.members || prev.members || {},
           log: data.log || prev.log || [],
-          proposal: data.proposal !== undefined ? data.proposal : (prev.proposal || null)
+          proposal: data.proposal !== undefined ? data.proposal : (prev.proposal || null),
+          dirty: !!prev.dirty
         };
       }
 
@@ -3621,8 +3674,8 @@
           this.showToast(recoverMatch ? `Signed back in${who ? ' as ' + who : ''}. Your old phone was signed out.` : (who ? `Joined as ${who}` : `Joined synced ledger ${code}!`));
           if (sync.recovery) this.revealRecovery();
           if (needsPush) {
-            localStorage.setItem('businessbuddies_pending_sync', '1');
-            this.pushActiveProjectSync(true);
+            this.setSyncDirty(merged, true);
+            this.pushActiveProjectSync(true, 0, merged.id);
           }
         } catch (err) {
           this.showToast('Join failed: ' + err.message);
@@ -3648,26 +3701,51 @@
         }
       }
 
-      async pullActiveProjectSync(silent = false) {
-        if (this._syncBusy) { this._pullQueued = true; return; }
-        this._syncBusy = true;
-        try { await this._pullNow(silent); } finally { this._syncBusy = false; this._drainSync(); }
+      // Which project a sync call is about: the one named, else the active one.
+      syncTarget(projId) {
+        return (projId && this.state.projects.find(p => p.id === projId)) || this.getActiveProject();
+      }
+      // "Not sent yet" is remembered per project, so switching projects never strands an edit.
+      setSyncDirty(proj, on) {
+        if (!proj || !proj.sync) return;
+        const live = this.state.projects.find(p => p.id === proj.id) || proj;
+        if (!live.sync) return;
+        if (!!live.sync.dirty === !!on) return;
+        live.sync.dirty = !!on;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state)); } catch {}
+      }
+      isSyncDirty(proj) { return !!(proj && proj.sync && proj.sync.dirty); }
+      dirtySharedProjects() {
+        return this.state.projects.filter(p => p.sync && p.sync.code && p.sync.secret && !p.sync.revoked && p.sync.dirty);
+      }
+      pushDirtyProjects(silent = true) {
+        this.dirtySharedProjects().forEach(p => this.pushActiveProjectSync(silent, 0, p.id));
       }
 
-      async pushActiveProjectSync(silent = false, attempt = 0) {
-        if (this._syncBusy) { this._pushQueued = [silent, attempt]; return; }
+      async pullActiveProjectSync(silent = false, projId = '') {
+        if (this._syncBusy) { (this._pullQueued = this._pullQueued || []).push(projId); return; }
         this._syncBusy = true;
-        try { await this._pushNow(silent, attempt); } finally { this._syncBusy = false; this._drainSync(); }
+        try { await this._pullNow(silent, projId); } finally { this._syncBusy = false; this._drainSync(); }
+      }
+
+      async pushActiveProjectSync(silent = false, attempt = 0, projId = '') {
+        if (this._syncBusy) {
+          this._pushQueued = this._pushQueued || [];
+          if (!this._pushQueued.some(q => q[2] === projId)) this._pushQueued.push([silent, attempt, projId]);
+          return;
+        }
+        this._syncBusy = true;
+        try { await this._pushNow(silent, attempt, projId); } finally { this._syncBusy = false; this._drainSync(); }
       }
 
       _drainSync() {
-        if (this._pushQueued) { const q = this._pushQueued; this._pushQueued = null; this.pushActiveProjectSync(q[0], q[1]); }
-        else if (this._pullQueued) { this._pullQueued = false; this.pullActiveProjectSync(true); }
+        if (this._pushQueued && this._pushQueued.length) { const q = this._pushQueued.shift(); this.pushActiveProjectSync(q[0], q[1], q[2]); }
+        else if (this._pullQueued && this._pullQueued.length) { const id = this._pullQueued.shift(); this.pullActiveProjectSync(true, id); }
       }
 
-      async _pullNow(silent = false) {
+      async _pullNow(silent = false, projId = '') {
         const workerUrl = this.getWorkerUrl();
-        const proj = this.getActiveProject();
+        const proj = this.syncTarget(projId);
         if (!workerUrl || !proj || !proj.sync || !proj.sync.code || !proj.sync.secret || proj.sync.revoked) return;
         try {
           const res = await this.syncPullRequest(workerUrl, proj.sync);
@@ -3685,7 +3763,7 @@
             const local = syncView(proj);
             const base = proj.sync.base || null;
             // Does this phone have edits the partner has not seen yet?
-            const hasLocalEdits = base ? stable(local) !== stable(base) : localStorage.getItem('businessbuddies_pending_sync') === '1';
+            const hasLocalEdits = base ? stable(local) !== stable(base) : this.isSyncDirty(proj);
             const updated = hasLocalEdits ? mergeProjects(base, local, remote, true) : remote;
             updated.sync = this.buildSync(proj.sync, data, cloneJson(remote));
             const idx = this.state.projects.findIndex(p => p.id === proj.id);
@@ -3698,8 +3776,8 @@
             if (!silent) this.showToast(`Synced v${data.version} from partner`, '↻');
             if (hasLocalEdits) {
               // Send the merged result back so both phones end up with the same ledger.
-              localStorage.setItem('businessbuddies_pending_sync', '1');
-              this.pushActiveProjectSync(true);
+              this.setSyncDirty(updated, true);
+              this.pushActiveProjectSync(true, 0, updated.id);
             }
           } else {
             proj.sync.members = data.members || proj.sync.members;
@@ -3751,10 +3829,10 @@
         const idx = this.state.projects.findIndex(p => p.id === proj.id);
         if (idx >= 0) this.state.projects[idx] = merged;
         const stillDiffers = stable(syncView(merged)) !== stable(remote);
-        if (stillDiffers) localStorage.setItem('businessbuddies_pending_sync', '1'); else localStorage.removeItem('businessbuddies_pending_sync');
+        merged.sync.dirty = !!stillDiffers;
         this.saveState(true);
         this.renderAll();
-        if (stillDiffers && attempt < 3) setTimeout(() => this.pushActiveProjectSync(true, attempt + 1), 300);
+        if (stillDiffers && attempt < 3) setTimeout(() => this.pushActiveProjectSync(true, attempt + 1, proj.id), 300);
         return true;
       }
 
@@ -3764,15 +3842,15 @@
         remote.sync = this.buildSync(proj.sync, data, cloneJson(remote));
         const idx = this.state.projects.findIndex(p => p.id === proj.id);
         if (idx >= 0) this.state.projects[idx] = remote;
-        localStorage.removeItem('businessbuddies_pending_sync');
+        remote.sync.dirty = false;
         this.saveState(true);
         this.renderAll();
       }
 
-      async _pushNow(silent = false, attempt = 0) {
+      async _pushNow(silent = false, attempt = 0, projId = '') {
         if (!this.getTierState().isPro) return; // read-only after the trial: nothing new goes out
         const workerUrl = this.getWorkerUrl();
-        const proj = this.getActiveProject();
+        const proj = this.syncTarget(projId);
         if (!workerUrl || !proj || !proj.sync || !proj.sync.code || !proj.sync.secret || proj.sync.revoked) return;
         const cleanProj = syncView(proj);
         try {
@@ -3798,10 +3876,10 @@
             if (idx >= 0) this.state.projects[idx] = merged;
             this.saveState(true);
             this.renderAll();
-            return this.pushActiveProjectSync(silent, attempt + 1);
+            return this.pushActiveProjectSync(silent, attempt + 1, proj.id);
           }
           if (res.ok && data.ok) {
-            localStorage.removeItem('businessbuddies_pending_sync');
+            proj.sync.dirty = false;
             proj.sync.version = data.version;
             proj.sync.updatedAt = data.updatedAt;
             proj.sync.base = cleanProj;
@@ -3826,12 +3904,12 @@
             this.saveState(true);
             this.renderAll();
             if (!silent) this.showToast('Pushed update to partner', 'Done');
-            this.pullActiveProjectSync(true);
+            this.pullActiveProjectSync(true, proj.id);
           } else {
-            localStorage.setItem('businessbuddies_pending_sync', '1');
+            this.setSyncDirty(proj, true);
           }
         } catch {
-          localStorage.setItem('businessbuddies_pending_sync', '1');
+          this.setSyncDirty(proj, true);
         }
       }
 
@@ -4471,6 +4549,15 @@
         a.classList.remove('hidden');
       }
 
+      autoAiOn() { try { return localStorage.getItem('bb_auto_ai') === '1'; } catch { return false; } }
+      aiLeftText() {
+        const a = this._ent && this._ent.ai;
+        if (!a || !(a.cap > 0)) return '';
+        const left = Math.max(0, a.cap - (a.used || 0));
+        return `${left} of ${a.cap} scans left this month.`;
+      }
+      refreshAiLeft() { const el = document.getElementById('aiLeftText'); if (el) el.textContent = this.aiLeftText(); }
+
       async identifyItemWithAI(auto = false, titleOnly = '') {
         if (!this.requireActive('use AI scans')) return;
         const workerUrl = this.getWorkerUrl();
@@ -4512,6 +4599,10 @@
           this.renderPriceHelper(it);
           this.updateCompsLink();
           if (status) status.textContent = titleOnly ? 'Price is a guess from the product name. Check it over.' : 'Filled in. Check it over.';
+          if (this._ent && this._ent.ai) this._ent.ai.used = (this._ent.ai.used || 0) + 1;
+          this.refreshAiLeft();
+          if (status) status.textContent += ' ' + this.aiLeftText();
+          const est = document.getElementById('aiEstimateBtn'); if (est) est.classList.add('hidden');
           this.triggerFeedback('success');
         } catch (err) {
           clearTimeout(timer);
@@ -4992,6 +5083,7 @@
         const e = d && d.entitlement;
         if (!e) return;
         this._ent = { status: e.status, trialEndsAt: e.trialEndsAt, paidUntil: e.paidUntil || 0, offset: (Number(e.serverTime) || Date.now()) - Date.now(), installId: d.installId || (this._ent && this._ent.installId) || '', ai: d.ai || (this._ent && this._ent.ai) || null };
+        try { this.refreshAiLeft(); } catch {}
         try { localStorage.setItem('businessbuddies_entitlement', JSON.stringify(this._ent)); } catch (err) {}
         this.renderTierPill();
       }
