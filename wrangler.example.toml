@@ -11,11 +11,6 @@ compatibility_date = "2025-01-01"
 binding = "BB_SYNC_DB"
 id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
 
-# Optional: caches barcode lookups.
-# [[kv_namespaces]]
-# binding = "BB_CATALOG_DB"
-# id = "REPLACE_WITH_YOUR_CATALOG_KV_ID"
-
 # One Durable Object per sync room. Rooms already in KV move over the first time they are used.
 [[durable_objects.bindings]]
 name = "BB_ROOM"

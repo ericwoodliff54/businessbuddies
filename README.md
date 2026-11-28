@@ -45,7 +45,3 @@ curl -X POST https://YOUR-WORKER/admin/grant -H "X-Admin-Secret: YOUR_ADMIN_SECR
 - Every partner gets a **recovery code** when they join. It signs them back in on a new phone.
 - No recovery code? Another partner can request a **lost-phone reset**. It waits 48 hours, everyone sees it, and the partner it is about can cancel it.
 - Reversing a sale on a shared project needs the other partners' approval, and sold items cannot be deleted while the project is shared.
-
-## Barcode lookup
-
-The worker's `/lookup-barcode` asks Open Library and Google Books (ISBNs) and UPCitemdb, Open Products Facts, Open Food Facts, Open Beauty Facts and Open Pet Food Facts (everything else) at the same time, and caches every hit for 90 days (in `BB_CATALOG_DB` if bound, otherwise `BB_SYNC_DB`). UPCitemdb's free address is capped at 100 requests a day per network address, so the worker pauses it for an hour when it says no. Optional secret `UPCITEMDB_KEY` switches to their paid API (DEV plan, 20,000 lookups a day). The AI web-search fallback only runs when the app sends `ai=1`, after the person agrees.

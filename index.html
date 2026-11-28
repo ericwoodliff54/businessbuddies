@@ -652,30 +652,16 @@
           <button type="button" id="aiIdentifyItemBtn" class="w-full py-2 px-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition">Fill in again from photo</button>
           <label class="flex items-start gap-2 text-[11px] text-slate-400 leading-snug cursor-pointer">
             <input type="checkbox" id="autoAiToggle" class="mt-0.5 accent-sky-500">
-            <span>Fill in automatically when I add a photo or scan a barcode. Each fill-in uses one of your monthly AI scans. <span id="aiLeftText" class="text-slate-500"></span></span>
+            <span>Fill in automatically when I add a photo. Each fill-in uses one of your monthly AI scans. <span id="aiLeftText" class="text-slate-500"></span></span>
           </label>
         </div>
 
-        <button type="button" id="aiEstimateBtn" class="hidden w-full py-2 px-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition">Estimate a price with AI (uses 1 scan)</button>
 
-        <!-- Title + barcode -->
+        <!-- Title -->
         <div>
           <label for="itemInputTitle" class="block font-semibold text-slate-300 mb-1">Title *</label>
-          <div id="barcodeScannerBox" class="hidden mb-2 rounded-xl overflow-hidden border border-sky-500/40 bg-black relative">
-            <video id="barcodeVideo" playsinline muted class="w-full h-44 object-cover"></video>
-            <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
-              <div class="w-3/4 h-16 border-2 border-sky-400/80 rounded-lg shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]"></div>
-            </div>
-            <div class="flex items-center justify-between px-3 py-1.5 bg-slate-900/90 text-[11px] text-slate-300">
-              <span id="barcodeScannerStatus">Point camera at UPC or ISBN...</span>
-              <button type="button" id="stopBarcodeScannerBtn" class="text-rose-400 font-semibold">Stop</button>
-            </div>
-          </div>
           <div class="flex gap-2">
             <input type="text" id="itemInputTitle" required placeholder="e.g. Makita cordless saw" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 transition">
-            <button type="button" id="toggleBarcodeScannerBtn" title="Scan a barcode or ISBN" aria-label="Scan a barcode or ISBN" class="shrink-0 w-11 min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center justify-center transition">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 5v14M8 5v14M12 5v14M16 5v14M20 5v14" stroke-width="1.8"></path></svg>
-            </button>
           </div>
         </div>
 
@@ -1885,11 +1871,6 @@
         this.receiptAutoImportInvCheck = document.getElementById('receiptAutoImportInvCheck');
         this.receiptAutoImportInvLabel = document.getElementById('receiptAutoImportInvLabel');
         this.lastOcrLineItems = [];
-        this.toggleBarcodeScannerBtn = document.getElementById('toggleBarcodeScannerBtn');
-        this.stopBarcodeScannerBtn = document.getElementById('stopBarcodeScannerBtn');
-        this.barcodeScannerBox = document.getElementById('barcodeScannerBox');
-        this.barcodeVideo = document.getElementById('barcodeVideo');
-        this.barcodeScannerStatus = document.getElementById('barcodeScannerStatus');
         this.aiScanReceiptBtn = document.getElementById('aiScanReceiptBtn');
         this.syncStatusPill = document.getElementById('syncStatusPill');
         this.syncUnlinkedBox = document.getElementById('syncUnlinkedBox');
@@ -1945,9 +1926,6 @@
         this.joinSyncStream = null;
         this.joinSyncLoopId = null;
         this.syncPushTimer = null;
-        this.scannerStream = null;
-        this.scannerLoopId = null;
-        this.scannerIdleTimer = null;
         this.partnersListContainer = document.getElementById('partnersListContainer');
         this.partnerTotalPercentage = document.getElementById('partnerTotalPercentage');
         this.addPartnerBtn = document.getElementById('addPartnerBtn');
@@ -2407,7 +2385,7 @@
         };
         this.openAddItemModalBtn.addEventListener('click', openItemModal);
         this.emptyStateAddBtn.addEventListener('click', openItemModal);
-        this.closeItemModalBtn.addEventListener('click', () => { this.stopBarcodeScanner(); this.itemModal.classList.add('hidden'); });
+        this.closeItemModalBtn.addEventListener('click', () => { this.itemModal.classList.add('hidden'); });
         this.cancelItemModalBtn.addEventListener('click', () => this.itemModal.classList.add('hidden'));
 
         // Photo Upload Handling (Compressed JPEG -> IndexedDB on save)
@@ -2519,7 +2497,6 @@
           }
 
           this.saveState();
-          this.stopBarcodeScanner();
           this.itemModal.classList.add('hidden');
           this.renderAll();
         });
@@ -2698,15 +2675,6 @@
           this.renderAll();
         });
 
-        if (this.toggleBarcodeScannerBtn) {
-          this.toggleBarcodeScannerBtn.addEventListener('click', () => this.toggleBarcodeScanner());
-        }
-        if (this.stopBarcodeScannerBtn) {
-          this.stopBarcodeScannerBtn.addEventListener('click', () => this.stopBarcodeScanner());
-        }
-        if (this.cancelItemModalBtn) {
-          this.cancelItemModalBtn.addEventListener('click', () => this.stopBarcodeScanner());
-        }
         if (this.aiScanReceiptBtn) {
           this.aiScanReceiptBtn.addEventListener('click', () => this.scanReceiptWithAI());
         }
@@ -2790,7 +2758,6 @@
 
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) {
-            this.stopBarcodeScanner();
             this.stopJoinSyncScanner();
           } else {
             this.pullActiveProjectSync(true);
@@ -2892,12 +2859,6 @@
             autoT.checked = this.autoAiOn();
             autoT.addEventListener('change', () => { try { localStorage.setItem('bb_auto_ai', autoT.checked ? '1' : '0'); } catch {} });
           }
-          const estBtn = document.getElementById('aiEstimateBtn');
-          if (estBtn) estBtn.addEventListener('click', () => {
-            const t = this.itemInputTitle.value.trim();
-            if (!t) { this.showToast('Add an item name first'); return; }
-            this.identifyItemWithAI(true, t);
-          });
           this.refreshAiLeft();
         }
         const recalcAutoFee = () => {
@@ -3170,175 +3131,6 @@
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
         this.showToast('Exported project CSV');
-      }
-
-      async toggleBarcodeScanner() {
-        if (this.scannerStream) {
-          this.stopBarcodeScanner();
-          return;
-        }
-        if (!('BarcodeDetector' in window)) {
-          const typed = (window.prompt('This browser cannot scan live. Type the barcode number:') || '').replace(/[^0-9A-Za-z-]/g, '');
-          if (typed) {
-            this.itemInputNotes.value = this.itemInputNotes.value.includes(typed) ? this.itemInputNotes.value : `Barcode: ${typed}` + (this.itemInputNotes.value ? ' | ' + this.itemInputNotes.value : '');
-            await this.lookupBarcodeTitle(typed);
-          }
-          return;
-        }
-        try {
-          this.barcodeScannerBox.classList.remove('hidden');
-          this.barcodeScannerStatus.textContent = 'Starting camera...';
-          this.scannerStream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: { ideal: 'environment' },
-              width: { ideal: 1920 },
-              height: { ideal: 1080 },
-              advanced: [{ focusMode: 'continuous' }]
-            },
-            audio: false
-          });
-          this.barcodeVideo.srcObject = this.scannerStream;
-          await this.barcodeVideo.play();
-          this.barcodeScannerStatus.textContent = 'Point camera at UPC or ISBN...';
-
-          clearTimeout(this.scannerIdleTimer);
-          this.scannerIdleTimer = setTimeout(() => {
-            this.stopBarcodeScanner();
-            this.showToast('Scanner auto-paused after 90s', 'Photo');
-          }, 90000);
-
-          const detector = new window.BarcodeDetector({
-            formats: ['upc_a', 'upc_e', 'ean_13', 'ean_8', 'code_128', 'code_39', 'qr_code']
-          });
-
-          const scanFrame = async () => {
-            if (!this.scannerStream) return;
-            try {
-              const codes = await detector.detect(this.barcodeVideo);
-              if (codes && codes.length > 0) {
-                const rawCode = codes[0].rawValue;
-                this.stopBarcodeScanner();
-                this.showToast('Scanned: ' + rawCode, 'Photo');
-                const notePrefix = `Barcode: ${rawCode}`;
-                if (!this.itemInputNotes.value.includes(rawCode)) {
-                  this.itemInputNotes.value = this.itemInputNotes.value
-                    ? `${notePrefix} | ${this.itemInputNotes.value}`
-                    : notePrefix;
-                }
-                await this.lookupBarcodeTitle(rawCode);
-                return;
-              }
-            } catch {}
-            this.scannerLoopId = requestAnimationFrame(scanFrame);
-          };
-          this.scannerLoopId = requestAnimationFrame(scanFrame);
-        } catch (err) {
-          this.stopBarcodeScanner();
-          this.showToast('Camera permission denied or unavailable');
-        }
-      }
-
-      stopBarcodeScanner() {
-        clearTimeout(this.scannerIdleTimer);
-        if (this.scannerLoopId) {
-          cancelAnimationFrame(this.scannerLoopId);
-          this.scannerLoopId = null;
-        }
-        if (this.scannerStream) {
-          this.scannerStream.getTracks().forEach(t => t.stop());
-          this.scannerStream = null;
-        }
-        if (this.barcodeVideo) this.barcodeVideo.srcObject = null;
-        if (this.barcodeScannerBox) this.barcodeScannerBox.classList.add('hidden');
-      }
-
-      async lookupBarcodeTitle(code) {
-        const setTitle = async (t, msg, image) => {
-          t = String(t).replace(/[\u201C\u201D"]/g, '').replace(/\s+/g, ' ').trim();
-          this.itemInputTitle.value = t;
-          const st0 = document.getElementById('aiStatus'); if (st0) st0.textContent = 'Barcode matched';
-          this.updateCompsLink && this.updateCompsLink();
-          this.showToast(msg || ('Found: ' + t), 'Done');
-          // Product picture from the database, only when the user has not added their own
-          if (image && /^data:image\//.test(image) && !(this.photoPreviewImg.src || '').startsWith('data:image/')) {
-            try {
-              this.photoPreviewImg.src = image;
-              this.photoPreviewName.textContent = 'Product picture from barcode';
-              this.photoPreviewBox.classList.remove('hidden');
-            } catch {}
-          }
-          // Fill in a price guess too, like a photo scan does
-          if (this.tt().scan && !this.itemEditId.value && this.getWorkerUrl() && this.getTierState().isPro && !(parseFloat(this.itemInputPrice.value) > 0)) {
-            if (this.autoAiOn()) await this.identifyItemWithAI(true, t);
-            else {
-              const est = document.getElementById('aiEstimateBtn'); if (est) est.classList.remove('hidden');
-              const st1 = document.getElementById('aiStatus'); if (st1) st1.textContent = 'Barcode matched';
-            }
-          }
-        };
-        this.itemInputTitle.placeholder = 'Looking up barcode...';
-        const workerUrl = this.getWorkerUrl();
-        let workerAnswered = false, missInfo = null;
-        const askWorker = async (withAi) => {
-          const res = await this.workerFetch(`${workerUrl}/lookup-barcode?code=${encodeURIComponent(code)}${withAi ? '&ai=1' : ''}`);
-          if (!res.ok) { this.lastBarcodeTrace = 'worker ' + res.status; return null; }
-          const data = await res.json();
-          this.lastBarcodeTrace = Array.isArray(data.trace) ? data.trace.join(', ') : '';
-          return data;
-        };
-        if (workerUrl) {
-          try {
-            let data = await askWorker(false);
-            if (data) {
-              workerAnswered = true;
-              if (data.found && data.title) { await setTitle(data.title, null, data.image); return true; }
-              // Nothing in the free databases. The AI web search costs a scan, so it only runs if the person allows it.
-              if (data.aiAvailable && this.autoAiOn()) {
-                data = await askWorker(true);
-                if (data && data.found && data.title) { await setTitle(data.title); if (this._ent && this._ent.ai) this._ent.ai.used++; this.refreshAiLeft(); return true; }
-              }
-              missInfo = data;
-            }
-          } catch (e) { this.lastBarcodeTrace = 'worker unreachable'; }
-        } else { this.lastBarcodeTrace = 'no worker URL set'; }
-        // Direct fallbacks when the worker is unset or unreachable
-        if (!workerAnswered && (/^(978|979)\d{10}$/.test(code) || /^\d{9}[0-9X]$/.test(code))) {
-          try {
-            const olRes = await fetch(`https://openlibrary.org/isbn/${code}.json`);
-            if (olRes.ok) {
-              const book = await olRes.json();
-              if (book && book.title) { await setTitle(book.title, 'Book found: ' + book.title); return true; }
-            }
-          } catch {}
-        }
-        if (!workerAnswered && /^\d{8,14}$/.test(code)) {
-          try {
-            const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands`);
-            if (r.ok) {
-              const d = await r.json();
-              if (d && d.status === 1 && d.product && d.product.product_name) {
-                const b = d.product.brands ? String(d.product.brands).split(',')[0].trim() + ' ' : '';
-                await setTitle(b + d.product.product_name); return true;
-              }
-            }
-          } catch {}
-        }
-        this.itemInputTitle.placeholder = 'Item name';
-        const busy = missInfo && missInfo.reason === 'limit';
-        this.showToast(busy ? `Barcode ${code}: the product database is busy. Try again later or type the name` : `Barcode ${code} not in database, type the name`, 'Photo');
-        const st = document.getElementById('aiStatus');
-        if (st) st.textContent = `Barcode ${code}: no match${busy ? ' (the free database is busy right now)' : ''}. Type the name${missInfo && missInfo.aiAvailable ? ', or let AI search the web' : ' or snap a photo for AI'}.`;
-        if (missInfo && missInfo.aiAvailable) {
-          this.showConfirm('Search the web with AI?', `Barcode ${code} is not in the free product databases. AI can search the web for it. This uses 1 of your monthly AI scans. ${this.aiLeftText()}`, async () => {
-            try {
-              const d2 = await askWorker(true);
-              if (d2 && d2.found && d2.title) { await setTitle(d2.title); if (this._ent && this._ent.ai) this._ent.ai.used++; this.refreshAiLeft(); }
-              else this.showToast('AI could not find that barcode. Type the name instead.');
-            } catch { this.showToast('Lookup failed. Type the name instead.'); }
-          }, false);
-        }
-        try { this.itemInputTitle.focus(); } catch {}
-        return false;
       }
 
       async scanReceiptWithAI() {
@@ -4602,11 +4394,10 @@
           if (this._ent && this._ent.ai) this._ent.ai.used = (this._ent.ai.used || 0) + 1;
           this.refreshAiLeft();
           if (status) status.textContent += ' ' + this.aiLeftText();
-          const est = document.getElementById('aiEstimateBtn'); if (est) est.classList.add('hidden');
           this.triggerFeedback('success');
         } catch (err) {
           clearTimeout(timer);
-          if (status) status.textContent = titleOnly ? 'Barcode matched' : 'Photo attached';
+          if (status) status.textContent = 'Photo attached';
           this.showToast(err.name === 'AbortError' ? 'Photo lookup timed out (25s)' : ('AI error: ' + err.message));
         } finally {
           btn.disabled = false;

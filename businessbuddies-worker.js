@@ -5,7 +5,6 @@
  *   POST /identify-item        -> Gemini Vision single item identification
  *   POST /batch-identify-items -> Gemini Vision multi-item identification
  *   POST /ask-project          -> Gemini text Q&A over a project's data sent by the app (read-only, counts toward the monthly AI cap)
- *   GET  /lookup-barcode       -> ISBN / UPC title lookup (Open Library, Google Books, UPCitemdb, Open Products/Food/Beauty/Pet Food Facts; cached; optional AI search with ?ai=1)
  *   POST /sync/create, /sync/claim, /sync/recover, /sync/recovery, /sync/invite, /sync/reset, /sync/proposal, /sync/push; GET /sync/pull -> partner sync, one device per partner
  *   POST /register             -> gives a new install a signed token and starts its server-side trial clock
  *   GET  /entitlement          -> trial / paid status and this month's AI use for the calling install
@@ -15,7 +14,6 @@
  * Required Secret: GEMINI_API_KEY
  * Required Secret: TOKEN_SECRET   (a long random string; signs install tokens. Without it the AI and sync routes refuse to run.)
  * Optional Secrets: REVENUECAT_WEBHOOK_AUTH, ADMIN_SECRET
- * Optional KV Binding: BB_CATALOG_DB
  * Required: KV Binding BB_SYNC_DB (install records, AI counters, and sync rooms until Durable Objects are on)
  * Recommended: Durable Object binding BB_ROOM -> class BBRoom (see wrangler.toml). It serialises every change to a sync room so two
  *   phones pushing at the same moment cannot overwrite each other. Without it the worker falls back to KV with a best-effort check.
@@ -258,23 +256,6 @@ async function aiCapRecord(env, who) {
   await env.BB_SYNC_DB.put(aiKey(who.installId), String(used + 1), { expirationTtl: 40 * 86400 });
 }
 
-// Download a small product picture server-side and hand it back as a data URL (so the phone never hits a CORS wall).
-async function fetchImageDataUrl(u) {
-  try {
-    const parsed = new URL(u);
-    if (parsed.protocol !== 'https:') return '';
-    const c = new AbortController(); const t = setTimeout(() => c.abort(), 5000);
-    const r = await fetch(parsed.toString(), { signal: c.signal }); clearTimeout(t);
-    const type = (r.headers.get('content-type') || '').split(';')[0].toLowerCase();
-    if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(type)) return '';
-    const buf = await r.arrayBuffer();
-    if (buf.byteLength > 1500000) return '';
-    let bin = ''; const bytes = new Uint8Array(buf);
-    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    return `data:${type};base64,${btoa(bin)}`;
-  } catch { return ''; }
-}
-
 async function readImageRequest(request, env, ip, route, limit) {
   if (!checkEdgeRateLimit(ip, route, limit)) {
     return { error: jsonResponse({ error: 'Rate limit exceeded. Please wait a minute.' }, 429) };
@@ -433,131 +414,6 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
     if (out.response) return out.response;
     await aiCapRecord(env, img.who);
     return jsonResponse({ ok: true, items: Array.isArray(out.parsed.items) ? out.parsed.items : [] });
-  }
-
-  if (url.pathname === '/lookup-barcode' && request.method === 'GET') {
-    if (!checkEdgeRateLimit(ip, 'lookup-barcode', 25)) {
-      return jsonResponse({ error: 'Rate limit exceeded.' }, 429);
-    }
-    const code = (url.searchParams.get('code') || '').replace(/[^0-9A-Za-z-]/g, '');
-    if (!code) return jsonResponse({ found: false }, 400);
-    const who = await requireInstall(request, env, false); // any valid install may look up a barcode; the AI fallback below needs an active trial or subscription
-    if (who.error) return who.error;
-    const trace = []; // shown on a miss so we can see which lookup said what
-    const debug = url.searchParams.get('debug') === '1';
-
-    const cacheKv = env.BB_CATALOG_DB || env.BB_SYNC_DB || null; // a product's name never changes, so it is kept for months
-    const wantAi = url.searchParams.get('ai') === '1'; // the AI web search costs a scan, so the app only asks for it after the person agrees
-    const isUpc = /^\d{8,14}$/.test(code);
-    const isIsbn = /^(978|979)\d{10}$/.test(code) || /^\d{9}[0-9X]$/.test(code);
-
-    // 1. Cache
-    if (cacheKv) {
-      try {
-        const cached = await cacheKv.get(`barcode:${code}`, 'json');
-        if (cached && cached.title) return jsonResponse({ found: true, ...cached, source: 'cache' });
-      } catch {}
-    }
-
-    const getJson = async (u, headers, label, ms = 6000) => {
-      const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), ms);
-      try {
-        const r = await fetch(u, { headers: Object.assign({ Accept: 'application/json', 'User-Agent': 'BusinessBuddies/2.1 (twinravensdigital.com)' }, headers || {}), signal: ctl.signal });
-        trace.push(`${label} ${r.status}`);
-        if (r.status === 429) return { limited: true, retryAfter: parseInt(r.headers.get('Retry-After') || '0', 10) || 0 };
-        if (!r.ok) return null;
-        return { data: await r.json() };
-      } catch (e) {
-        trace.push(`${label} ${e && e.name === 'AbortError' ? 'timeout' : 'error'}`);
-        return null;
-      } finally { clearTimeout(t); }
-    };
-    const finish = async (payload, source) => {
-      if (payload.imageUrl) { payload.image = await fetchImageDataUrl(payload.imageUrl); trace.push(payload.image ? 'image ok' : 'image download failed'); }
-      delete payload.imageUrl;
-      if (cacheKv) { const { image, ...cacheable } = payload; cacheKv.put(`barcode:${code}`, JSON.stringify(cacheable), { expirationTtl: 90 * 86400 }).catch(() => {}); }
-      return jsonResponse({ found: true, ...payload, source, ...(debug ? { trace } : {}) });
-    };
-    const clip = (v, n) => String(v || '').slice(0, n);
-    const httpsUrl = (u) => { const x = String(u || '').replace(/^http:\/\//, 'https://'); return /^https:\/\//.test(x) ? x : ''; };
-
-    // 2. Books: Open Library, then Google Books
-    if (isIsbn) {
-      const ol = await getJson(`https://openlibrary.org/isbn/${code}.json`, null, 'openlibrary');
-      if (ol && ol.data && ol.data.title) return await finish({ title: clip(ol.data.title, 140), brand: 'Book / ISBN', category: 'Media' }, 'openlibrary');
-      const gb = await getJson(`https://www.googleapis.com/books/v1/volumes?q=isbn:${code}&maxResults=1`, null, 'googlebooks');
-      const vol = gb && gb.data && Array.isArray(gb.data.items) ? gb.data.items[0] : null;
-      if (vol && vol.volumeInfo && vol.volumeInfo.title) {
-        const v = vol.volumeInfo;
-        return await finish({ title: clip(v.subtitle ? `${v.title}: ${v.subtitle}` : v.title, 140), brand: 'Book / ISBN', category: 'Media', imageUrl: httpsUrl(v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail)) }, 'googlebooks');
-      }
-    }
-
-    // 3. Product databases, all asked at the same time
-    let limited = false;
-    if (isUpc) {
-      const upc12 = code.length === 13 && code[0] === '0' ? code.slice(1) : code;
-      const ean13 = code.length === 12 ? '0' + code : code;
-      // UPCitemdb: the free "trial" address is capped per network address per day, and Cloudflare shares addresses, so it often says no.
-      // When it does, stop asking for a while instead of burning every scan on a refusal. A paid key (UPCITEMDB_KEY) lifts this.
-      const upcHeaders = env.UPCITEMDB_KEY ? { user_key: env.UPCITEMDB_KEY, key_type: '3scale' } : null;
-      const upcUrl = `https://api.upcitemdb.com/prod/${env.UPCITEMDB_KEY ? 'v1' : 'trial'}/lookup?upc=${upc12}`;
-      const blockKey = 'barcode-upc-block';
-      const askUpc = async () => {
-        if (!env.UPCITEMDB_KEY && env.BB_SYNC_DB) {
-          try { if (await env.BB_SYNC_DB.get(blockKey)) { trace.push('upcitemdb paused (limit)'); limited = true; return null; } } catch {}
-        }
-        const r = await getJson(upcUrl, upcHeaders, 'upcitemdb');
-        if (r && r.limited) {
-          limited = true;
-          if (env.BB_SYNC_DB) env.BB_SYNC_DB.put(blockKey, '1', { expirationTtl: Math.max(60, r.retryAfter || 3600) }).catch(() => {});
-          return null;
-        }
-        const it = r && r.data && Array.isArray(r.data.items) ? r.data.items[0] : null;
-        return it && it.title ? { title: clip(it.title, 140), brand: clip(it.brand, 60), category: clip(it.category, 80), imageUrl: Array.isArray(it.images) ? it.images.map(httpsUrl).find(Boolean) : '' } : null;
-      };
-      const askOff = (host, label) => async () => {
-        const r = await getJson(`https://${host}/api/v2/product/${ean13}.json?fields=product_name,brands,categories,image_front_url`, null, label);
-        const pr = r && r.data && r.data.status === 1 ? r.data.product : null;
-        if (!pr || !pr.product_name) return null;
-        const first = pr.brands ? String(pr.brands).split(',')[0].trim() : '';
-        const title = first && !String(pr.product_name).toLowerCase().includes(first.toLowerCase()) ? `${first} ${pr.product_name}` : pr.product_name;
-        return { title: clip(title, 140), brand: clip(pr.brands, 60), category: clip(pr.categories, 80), imageUrl: httpsUrl(pr.image_front_url) };
-      };
-      const sources = [
-        ['upcitemdb', askUpc],
-        ['openproductsfacts', askOff('world.openproductsfacts.org', 'openproductsfacts')],
-        ['openfoodfacts', askOff('world.openfoodfacts.org', 'openfoodfacts')],
-        ['openbeautyfacts', askOff('world.openbeautyfacts.org', 'openbeautyfacts')],
-        ['openpetfoodfacts', askOff('world.openpetfoodfacts.org', 'openpetfoodfacts')],
-      ];
-      const results = await Promise.all(sources.map(([, fn]) => fn().catch(() => null)));
-      for (let i = 0; i < sources.length; i++) {
-        if (results[i]) return await finish(results[i], sources[i][0]);
-      }
-    }
-
-    // 4. Optional last resort, only when the person said yes: ask Gemini with Google Search (counts as one AI scan)
-    let aiAvailable = false;
-    if (isUpc && env.GEMINI_API_KEY && who.ent.status !== 'expired') {
-      const capped = await aiCapCheck(env, who);
-      if (capped) trace.push('ai cap reached');
-      else if (!wantAi) aiAvailable = true;
-      else {
-        const out = await askGemini(env, {
-          prompt: `Search the web for the product with barcode (UPC/EAN) ${code}. Reply with ONLY the product name as sold (brand + product, under 90 characters). If you cannot find it with confidence, reply exactly UNKNOWN.`,
-          temperature: 0, asText: true, grounded: true,
-        });
-        trace.push(out.response ? 'gemini error ' + out.response.status : 'gemini ok');
-        if (!out.response) await aiCapRecord(env, who);
-        const t = (out.text || '').replace(/[\r\n]+/g, ' ').replace(/^["'\s]+|["'\s]+$/g, '').slice(0, 120);
-        if (t && !/unknown/i.test(t)) return jsonResponse({ found: true, title: t, source: 'ai-search', ...(debug ? { trace } : {}) });
-      }
-    }
-
-    if (!env.GEMINI_API_KEY) trace.push('no GEMINI_API_KEY');
-    return jsonResponse({ found: false, code, reason: limited ? 'limit' : 'notfound', aiAvailable, trace, v: 'bb-44' });
   }
 
   // --- INSTALL TOKENS, TRIAL AND PAID STATUS ---
