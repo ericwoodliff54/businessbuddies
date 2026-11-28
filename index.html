@@ -1661,6 +1661,12 @@
           const me = p.partners.find(u => u.id === p.sync.memberId);
           if (me) { this.state.activeUserId = me.id; return me; }
         }
+        // Not shared yet: this phone's profile decides who "you" are, whenever a partner has the same name.
+        const prof = this.getProfile ? this.getProfile() : null;
+        if (prof) {
+          const mine = p.partners.find(x => String(x.name).trim().toLowerCase() === prof.name.trim().toLowerCase());
+          if (mine) { this.state.activeUserId = mine.id; return mine; }
+        }
         let u = p.partners.find(u => u.id === this.state.activeUserId);
         if (!u) {
           u = p.partners[0];
