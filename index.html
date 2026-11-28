@@ -1026,6 +1026,10 @@
       </div>
 
       <div class="space-y-3 text-xs">
+        <div id="settleTransferWrap" class="hidden">
+          <div class="font-semibold text-slate-300 mb-1.5">Who are you settling with?</div>
+          <div id="settleTransferList" class="space-y-1.5"></div>
+        </div>
         <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-center">
           <span class="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Recommended Transfer</span>
           <div id="modalSettleAmount" class="text-xl font-extrabold text-sky-400 mono">$0.00</div>
@@ -2117,6 +2121,8 @@
             this.showToast('Enter a settlement amount greater than $0.00');
             return;
           }
+          const sel = math.transfers[this.settleTransferIdx || 0] || math.transfers[0];
+          math.payer = sel.from; math.payee = sel.to;
           const method = this.settleMethodSelect?.value || 'Cash';
           const shared = isSharedMember(project);
           const meId = this.getActiveUser().id;
@@ -3960,6 +3966,42 @@
         };
       }
 
+      // Picks which transfer the modal is about (a project with 3+ partners can have several).
+      selectSettleTransfer(math, idx) {
+        const t = math.transfers[idx];
+        if (!t) return;
+        this.settleTransferIdx = idx;
+        this.recommendedSettleAmount = t.amount;
+        this.currentPayeeObj = t.to;
+        this.modalSettleAmount.textContent = `$${t.amount.toFixed(2)}`;
+        this.modalSettleDescription.textContent = `${t.from.name} pays ${t.to.name}`;
+        if (this.settleInputAmount) this.settleInputAmount.value = t.amount.toFixed(2);
+        if (this.useRecommendedSettleBtn) this.useRecommendedSettleBtn.textContent = `Use Recommended ($${t.amount.toFixed(2)})`;
+        const wrap = document.getElementById('settleTransferWrap');
+        const list = document.getElementById('settleTransferList');
+        const project = this.getActiveProject();
+        const meId = this.getActiveUser().id;
+        const shared = isSharedMember(project);
+        wrap.classList.toggle('hidden', math.transfers.length < 2);
+        list.innerHTML = '';
+        math.transfers.forEach((x, i) => {
+          const mine = x.from.id === meId || x.to.id === meId;
+          const b = document.createElement('button');
+          b.type = 'button';
+          const on = i === idx;
+          const locked = shared && !mine;
+          b.className = 'w-full flex items-center justify-between gap-2 text-left px-3 min-h-[44px] rounded-xl border text-xs transition ' +
+            (on ? 'border-sky-400 bg-sky-500/20 text-sky-200' : 'border-slate-800 bg-slate-950 text-slate-300') + (locked ? ' opacity-50' : '');
+          b.innerHTML = `<span class="font-semibold">${esc(x.from.name)} pays ${esc(x.to.name)}</span><span class="mono font-bold">$${x.amount.toFixed(2)}</span>`;
+          if (locked) b.title = 'Only the two partners in this payment can record it';
+          else b.addEventListener('click', () => this.selectSettleTransfer(math, i));
+          list.appendChild(b);
+        });
+        this.prepareSettleMethods(t.to);
+        this.updateSettlePaymentLink();
+        this.resetSettleSentState();
+      }
+
       // Only offer payment apps the payee has set up (plus Cash). Falls back to all of them if none are set.
       prepareSettleMethods(payee) {
         const sel = this.settleMethodSelect; if (!sel) return;
@@ -4056,17 +4098,12 @@
           if (this.settleInputAmount) this.settleInputAmount.value = '0.00';
           this.venmoDeepLink.classList.add('hidden');
         } else {
-          this.recommendedSettleAmount = math.balance;
-          this.currentPayeeObj = math.payee;
-          this.modalSettleAmount.textContent = `$${math.balance.toFixed(2)}`;
-          this.modalSettleDescription.textContent = `${math.payer.name} pays ${math.payee.name}`;
-          if (this.settleInputAmount) this.settleInputAmount.value = math.balance.toFixed(2);
-          if (this.useRecommendedSettleBtn) {
-            this.useRecommendedSettleBtn.textContent = `Use Recommended ($${math.balance.toFixed(2)})`;
-          }
-          this.prepareSettleMethods(math.payee);
-          this.updateSettlePaymentLink();
+          const meId = this.getActiveUser().id;
+          let idx = math.transfers.findIndex(t => t.from.id === meId);
+          if (idx < 0) idx = math.transfers.findIndex(t => t.to.id === meId);
+          this.selectSettleTransfer(math, Math.max(0, idx));
         }
+        if (math.status === 'balanced') document.getElementById('settleTransferWrap').classList.add('hidden');
         this.resetSettleSentState();
         this.settleModal.classList.remove('hidden');
       }
