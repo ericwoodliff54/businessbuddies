@@ -1463,7 +1463,7 @@
       installReadOnlyGuards() {
         const blockSel = ['#openAddItemModalBtn', '#openAddExpenseModalBtn', '#settleUpActionBtn', '#addPartnerBtn', '#createSoloProjectBtn', '#createNewProjectBtn',
           'label[for="batchHaulPhotoInput"]', '.mark-sold-btn', '.mark-unsold-btn', '.edit-item-btn', '.edit-exp-btn', '.edit-partner-btn',
-          '#createSyncRoomBtn', '#scanJoinSyncBtn', '#manualJoinSyncBtn', '#aiScanReceiptBtn', '#aiIdentifyItemBtn'].join(',');
+          '#createSyncRoomBtn', '#scanJoinSyncBtn', '#manualJoinSyncBtn', '#aiScanReceiptBtn', '#aiIdentifyItemBtn', '.quick-photo-btn'].join(',');
         document.addEventListener('click', (e) => {
           const hit = e.target && e.target.closest && e.target.closest(blockSel);
           if (!hit || this.getTierState().isPro) return;
@@ -4452,7 +4452,7 @@
 
           const photoHtml = item.photo
             ? `<img src="${esc(item.photo.startsWith('idb:') ? (this.photoCache.get(item.photo.slice(4)) || '') : item.photo)}" data-idb-photo="${esc(item.photo.startsWith('idb:') ? item.photo : '')}" alt="${esc(item.title)}" class="w-12 h-12 rounded-lg object-cover border border-slate-700 shrink-0">`
-            : `<div class="w-12 h-12 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-400 flex items-center justify-center shrink-0"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg></div>`;
+            : `<button type="button" class="quick-photo-btn relative w-12 h-12 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-dashed border-slate-600 text-slate-400 flex items-center justify-center shrink-0 transition" data-id="${esc(item.id)}" aria-label="Add a photo of ${esc(item.title)}" title="Add photo"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg><span class="absolute -right-1 -bottom-1 w-4 h-4 rounded-full bg-sky-600 text-white text-[11px] font-bold leading-4 text-center">+</span></button>`;
 
           card.innerHTML = `
             <!-- Collapsed Header Row -->
@@ -4546,6 +4546,11 @@
           }
 
           // Mark as sold trigger
+          const quickPhotoBtn = card.querySelector('.quick-photo-btn');
+          if (quickPhotoBtn) quickPhotoBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.pickQuickPhoto(item.id);
+          });
           const markSoldBtn = card.querySelector('.mark-sold-btn');
           if (markSoldBtn) {
             markSoldBtn.addEventListener('click', (e) => {
@@ -4747,6 +4752,36 @@
 
           this.expensesContainer.appendChild(card);
         });
+      }
+
+      pickQuickPhoto(itemId) {
+        let input = document.getElementById('quickPhotoInput');
+        if (!input) {
+          input = document.createElement('input');
+          input.type = 'file'; input.accept = 'image/*'; input.id = 'quickPhotoInput'; input.className = 'hidden';
+          input.setAttribute('capture', 'environment');
+          document.body.appendChild(input);
+          input.addEventListener('change', async () => {
+            const file = input.files && input.files[0];
+            const id = input.dataset.itemId;
+            input.value = '';
+            if (!file || !id) return;
+            try {
+              const data = await compressImageFile(file, 1200, 0.82);
+              const item = this.getActiveProject().items.find(i => i.id === id);
+              if (!item || !data) return;
+              const key = 'item_' + item.id;
+              item.photo = 'idb:' + key;
+              this.photoCache.set(key, data);
+              await MediaIDB.put(key, data);
+              this.saveState();
+              this.renderAll();
+              this.showToast('Photo added');
+            } catch (err) { console.error(err); this.showToast('Could not add that photo'); }
+          });
+        }
+        input.dataset.itemId = itemId;
+        input.click();
       }
 
       daysSince(dateStr) {
