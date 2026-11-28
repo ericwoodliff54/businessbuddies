@@ -604,7 +604,10 @@
           <label id="photoPickLabel" class="flex items-center justify-center gap-2 w-full bg-sky-600 hover:bg-sky-500 text-white rounded-xl px-4 min-h-[48px] font-bold cursor-pointer transition">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
             <span id="photoPickText">Snap a photo and let AI fill it in</span>
-            <input type="file" id="itemInputPhoto" accept="image/*" class="hidden">
+            <input type="file" id="itemInputPhoto" accept="image/*" capture="environment" class="hidden">
+          </label>
+          <label class="block text-center text-[11px] text-slate-400 hover:text-sky-300 underline mt-1.5 cursor-pointer">or choose from your photos
+            <input type="file" id="itemInputPhotoGallery" accept="image/*" class="hidden">
           </label>
         </div>
 
@@ -2053,6 +2056,11 @@
           heroToggle.addEventListener('click', () => this.setHeroOpen(true));
           const collapse = document.getElementById('heroCollapseBtn');
           if (collapse) collapse.addEventListener('click', () => this.setHeroOpen(false));
+          // Tap anywhere on the expanded card to collapse it, except real controls (Settle Up, links, inputs)
+          heroDetails.addEventListener('click', (e) => {
+            if (e.target.closest('button:not(#heroCollapseBtn), a, input, select, textarea, label')) return;
+            this.setHeroOpen(false);
+          });
         }
 
 
@@ -2257,7 +2265,7 @@
         this.cancelItemModalBtn.addEventListener('click', () => this.itemModal.classList.add('hidden'));
 
         // Photo Upload Handling (Compressed JPEG -> IndexedDB on save)
-        this.itemInputPhoto.addEventListener('change', async (e) => {
+        const onPhotoPicked = async (e) => {
           const file = e.target.files[0];
           if (file) {
             try {
@@ -2274,9 +2282,14 @@
               this.showToast('Could not process photo');
             }
           }
-        });
+          e.target.value = '';
+        };
+        this.itemInputPhoto.addEventListener('change', onPhotoPicked);
+        const galleryInput = document.getElementById('itemInputPhotoGallery');
+        if (galleryInput) galleryInput.addEventListener('change', onPhotoPicked);
         this.removePhotoBtn.addEventListener('click', () => {
           this.itemInputPhoto.value = '';
+          const gi = document.getElementById('itemInputPhotoGallery'); if (gi) gi.value = '';
           this.photoPreviewImg.src = '';
           this.photoPreviewBox.classList.add('hidden');
           this.renderPriceHelper(null);
@@ -2963,7 +2976,11 @@
           return;
         }
         if (!('BarcodeDetector' in window)) {
-          this.showToast('Barcode scanner unavailable on this browser');
+          const typed = (window.prompt('This browser cannot scan live. Type the barcode number:') || '').replace(/[^0-9A-Za-z-]/g, '');
+          if (typed) {
+            this.itemInputNotes.value = this.itemInputNotes.value.includes(typed) ? this.itemInputNotes.value : `Barcode: ${typed}` + (this.itemInputNotes.value ? ' | ' + this.itemInputNotes.value : '');
+            await this.lookupBarcodeTitle(typed);
+          }
           return;
         }
         try {
@@ -3034,37 +3051,50 @@
       }
 
       async lookupBarcodeTitle(code) {
+        const setTitle = (t, msg) => {
+          this.itemInputTitle.value = t;
+          this.updateCompsLink && this.updateCompsLink();
+          this.showToast(msg || ('Found: ' + t), 'Done');
+        };
+        this.itemInputTitle.placeholder = 'Looking up barcode...';
         const workerUrl = this.getWorkerUrl();
         if (workerUrl) {
           try {
             const res = await fetch(`${workerUrl}/lookup-barcode?code=${encodeURIComponent(code)}`);
             if (res.ok) {
               const data = await res.json();
-              if (data.found && data.title) {
-                this.itemInputTitle.value = data.title;
-                this.showToast('Found: ' + data.title, 'Done');
-                return;
-              }
+              if (data.found && data.title) { setTitle(data.title); return true; }
             }
           } catch {}
         }
-        // Direct Open Library fallback for 10/13-digit ISBNs
+        // Direct fallbacks when the worker is unset or unreachable
         if (/^(978|979)\d{10}$/.test(code) || /^\d{9}[0-9X]$/.test(code)) {
           try {
             const olRes = await fetch(`https://openlibrary.org/isbn/${code}.json`);
             if (olRes.ok) {
               const book = await olRes.json();
-              if (book && book.title) {
-                this.itemInputTitle.value = book.title;
-                this.showToast('Book found: ' + book.title);
-                return;
+              if (book && book.title) { setTitle(book.title, 'Book found: ' + book.title); return true; }
+            }
+          } catch {}
+        }
+        if (/^\d{8,14}$/.test(code)) {
+          try {
+            const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands`);
+            if (r.ok) {
+              const d = await r.json();
+              if (d && d.status === 1 && d.product && d.product.product_name) {
+                const b = d.product.brands ? String(d.product.brands).split(',')[0].trim() + ' ' : '';
+                setTitle(b + d.product.product_name); return true;
               }
             }
           } catch {}
         }
-        if (!this.itemInputTitle.value.trim()) {
-          this.itemInputTitle.value = `Scanned Item (${code})`;
-        }
+        this.itemInputTitle.placeholder = 'Item name';
+        this.showToast(`Barcode ${code} not in database, type the name`, 'Photo');
+        const st = document.getElementById('aiStatus');
+        if (st) st.textContent = `Barcode ${code}: no match. Type the name or snap a photo for AI.`;
+        try { this.itemInputTitle.focus(); } catch {}
+        return false;
       }
 
       async scanReceiptWithAI() {
