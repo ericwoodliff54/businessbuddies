@@ -36,7 +36,7 @@ const RESET_HOLD_MS = 48 * 60 * 60 * 1000; // a lost-phone reset by a partner wa
 
 const BASE_CORS = {
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Sync-Secret, X-Member-Key, X-Install-Id',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Sync-Secret, X-Member-Key, X-Install-Id, X-BB-Model',
 };
 
 function applyCors(headers, request, env) {
@@ -135,7 +135,15 @@ async function readJson(request) {
 }
 
 // One place that talks to Gemini. The key goes in a header, not in the URL.
-async function askGemini(env, { prompt, rawBase64, mimeType, temperature, asText = false, thinkingBudget, grounded = false }) {
+// While testing, the app can ask for a different model on one call (header X-BB-Model). This only works if the worker
+// has the variable ALLOW_MODEL_TEST set to 1, so leave that variable out in normal use.
+function testModel(request, env) {
+  if (!env || String(env.ALLOW_MODEL_TEST) !== '1') return '';
+  const m = (request.headers.get('X-BB-Model') || '').trim();
+  return /^gemini-[a-z0-9.-]{3,40}$/.test(m) ? m : '';
+}
+
+async function askGemini(env, { prompt, rawBase64, mimeType, temperature, asText = false, thinkingBudget, grounded = false, model: modelOverride = '' }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
   try {
@@ -143,7 +151,7 @@ async function askGemini(env, { prompt, rawBase64, mimeType, temperature, asText
     // name is tried. The backups are other cheap "lite" models, so a typo or a retired name cannot quietly move every scan
     // to an expensive model. To allow other backups, set GEMINI_FALLBACK_MODELS to a comma-separated list.
     const backups = String(env.GEMINI_FALLBACK_MODELS || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite').split(',').map((m) => m.trim()).filter(Boolean);
-    const models = [...new Set([env.GEMINI_MODEL, ...backups].filter(Boolean))];
+    const models = [...new Set([modelOverride, env.GEMINI_MODEL, ...backups].filter(Boolean))];
     let usedModel = '';
     const callModel = (model, withThinking) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
@@ -175,12 +183,14 @@ async function askGemini(env, { prompt, rawBase64, mimeType, temperature, asText
     }
     const data = await res.json();
     // One log line per AI call (visible in the Cloudflare dashboard under Workers > Logs) so real token use and cost can be checked.
-    try { const u = data.usageMetadata || {}; console.log(JSON.stringify({ ai: usedModel, inTok: u.promptTokenCount, outTok: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), thinkTok: u.thoughtsTokenCount || 0 })); } catch {}
+    const u0 = data.usageMetadata || {};
+    const usage = { model: usedModel, inTok: u0.promptTokenCount || 0, outTok: (u0.candidatesTokenCount || 0) + (u0.thoughtsTokenCount || 0), thinkTok: u0.thoughtsTokenCount || 0 };
+    try { console.log(JSON.stringify({ ai: usage.model, inTok: usage.inTok, outTok: usage.outTok, thinkTok: usage.thinkTok })); } catch {}
     const text = (data?.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('') || (asText ? '' : '{}');
-    if (asText) return { text: text.trim() };
+    if (asText) return { text: text.trim(), usage };
     const cleaned = text.replace(/^```json\s*|```$/g, '').trim();
     try {
-      return { parsed: JSON.parse(cleaned) };
+      return { parsed: JSON.parse(cleaned), usage };
     } catch {
       return { response: jsonResponse({ error: 'The model returned something that was not valid JSON. Try again.' }, 502) };
     }
@@ -302,10 +312,10 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
   "summaryTitle": "Short 3-6 word expense title like 'Home Depot - Boxes & Tape'",
   "lineItems": [{"name": "Item description", "qty": 1, "price": 0.00}]
 }`;
-    const out = await askGemini(env, { prompt, rawBase64: img.rawBase64, mimeType: img.mimeType, temperature: 0.1 });
+    const out = await askGemini(env, { prompt, rawBase64: img.rawBase64, mimeType: img.mimeType, temperature: 0.1, model: testModel(request, env) });
     if (out.response) return out.response;
     await aiCapRecord(env, img.who);
-    return jsonResponse({ ok: true, receipt: out.parsed });
+    return jsonResponse({ ok: true, usage: out.usage, receipt: out.parsed });
   }
 
   if (url.pathname === '/identify-item' && request.method === 'POST') {
@@ -342,8 +352,8 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
   "listingDescription": "A friendly 40-80 word marketplace listing description. Only state what is visible in the photo. Do not invent specs, sizes, or claim it works.",
   "searchTerms": "3-6 keywords to search sold listings for this exact item"
 }
-Prices are USD for what the item would realistically sell for used, not retail. suggestedPrice must be between priceLow and priceHigh. Use confidence "low" when the brand or model cannot be read or the item is unusual.`;
-    const out = await askGemini(env, { prompt, rawBase64: img.rawBase64 || undefined, mimeType: img.mimeType, temperature: 0.2 });
+Prices are USD for what the item would realistically sell for used, not retail. suggestedPrice must be between priceLow and priceHigh. Use confidence "low" when the brand or model cannot be read or the item is unusual. Variants change the price a lot (for example Quest 3 vs Quest 3S, PS5 disc vs digital, iPhone Pro vs standard, 128GB vs 512GB). Only name a specific variant if the photo clearly shows it (label, ports, markings, packaging). If it is not clear, name the product family, say the variant is unclear in conditionNotes, set confidence to "low" or "medium", and price toward the lower variant instead of the pricier one.`;
+    const out = await askGemini(env, { prompt, rawBase64: img.rawBase64 || undefined, mimeType: img.mimeType, temperature: 0.2, model: testModel(request, env) });
     if (out.response) return out.response;
     await aiCapRecord(env, img.who);
     const r = out.parsed || {};
@@ -360,7 +370,7 @@ Prices are USD for what the item would realistically sell for used, not retail. 
       priceReason: str(r.priceReason, 220), platform: str(r.platform, 40), conditionNotes: str(r.conditionNotes, 220),
       listingDescription: str(r.listingDescription, 900), searchTerms: str(r.searchTerms, 80),
     };
-    return jsonResponse({ ok: true, item });
+    return jsonResponse({ ok: true, usage: out.usage, item });
   }
 
   if (url.pathname === '/ask-project' && request.method === 'POST') {
@@ -395,10 +405,10 @@ PROJECT DATA (JSON):
 ${factsText}
 
 ${history ? 'EARLIER IN THIS CHAT:\n' + history + '\n\n' : ''}PARTNER QUESTION: ${question}`;
-    const out = await askGemini(env, { prompt, temperature: 0.2, asText: true, thinkingBudget: 512 });
+    const out = await askGemini(env, { prompt, temperature: 0.2, asText: true, thinkingBudget: 512, model: testModel(request, env) });
     if (out.response) return out.response;
     await aiCapRecord(env, who);
-    return jsonResponse({ ok: true, answer: (out.text || 'I could not come up with an answer. Try rephrasing.').slice(0, 2500) });
+    return jsonResponse({ ok: true, usage: out.usage, answer: (out.text || 'I could not come up with an answer. Try rephrasing.').slice(0, 2500) });
   }
 
   if (url.pathname === '/batch-identify-items' && request.method === 'POST') {
@@ -416,10 +426,10 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
     }
   ]
 }`;
-    const out = await askGemini(env, { prompt, rawBase64: img.rawBase64, mimeType: img.mimeType, temperature: 0.2 });
+    const out = await askGemini(env, { prompt, rawBase64: img.rawBase64, mimeType: img.mimeType, temperature: 0.2, model: testModel(request, env) });
     if (out.response) return out.response;
     await aiCapRecord(env, img.who);
-    return jsonResponse({ ok: true, items: Array.isArray(out.parsed.items) ? out.parsed.items : [] });
+    return jsonResponse({ ok: true, usage: out.usage, items: Array.isArray(out.parsed.items) ? out.parsed.items : [] });
   }
 
   // --- INSTALL TOKENS, TRIAL AND PAID STATUS ---
