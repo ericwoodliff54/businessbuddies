@@ -1,4 +1,4 @@
-const CACHE_NAME = 'businessbuddies-v36';
+const CACHE_NAME = 'businessbuddies-v37';
 const ASSETS = [
   './',
   './index.html',
