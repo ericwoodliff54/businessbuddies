@@ -444,6 +444,15 @@
           <!-- Dynamically populated -->
         </div>
 
+        <!-- Insights -->
+        <div id="insightsCard" class="bg-slate-900 rounded-2xl border border-slate-800 p-4 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Insights</h3>
+            <button id="shareRecapBtn" type="button" class="px-3 min-h-[36px] rounded-lg border border-slate-700 bg-slate-800 text-slate-200 text-[11px] font-bold">Share monthly recap</button>
+          </div>
+          <div id="insightsBody" class="space-y-4 text-xs"></div>
+        </div>
+
         <!-- Record-Keeping & Legal Disclaimer -->
         <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
           <strong class="text-slate-300">Record-Keeping Notice:</strong> BusinessBuddies is a personal cost-splitting and inventory calculator operated by Twin Ravens Digital LLC. It does not process payments, hold funds, or provide tax, legal, or accounting advice. Always verify AI receipt scans against original receipts.
@@ -1424,7 +1433,7 @@
       constructor() {
         this.freshInstall = !localStorage.getItem(STORAGE_KEY);
         this.state = this.loadState();
-        this.currentFilter = 'all'; // 'all', 'active', 'sold'
+        this.currentFilter = 'all'; // 'all', 'active', 'sold', 'aging'
         this.expandedItemId = null;
         this.mathDrawerOpen = false;
         this.dialogCallback = null;
@@ -2081,6 +2090,14 @@
         });
         this.closeSettleModalBtn.addEventListener('click', () => this.settleModal.classList.add('hidden'));
         this.cancelSettleModalBtn.addEventListener('click', () => this.settleModal.classList.add('hidden'));
+
+        this.venmoDeepLink.addEventListener('click', () => {
+          const href = this.venmoDeepLink.getAttribute('href') || '#';
+          if (href === '#' || href.startsWith('javascript')) return;
+          this.confirmSettleActionBtn.textContent = 'I sent it: Record Settlement';
+          this.confirmSettleActionBtn.classList.add('ring-2', 'ring-white/70');
+        });
+        this.settleMethodSelect.addEventListener('change', () => this.resetSettleSentState());
 
         this.confirmSettleActionBtn.addEventListener('click', () => {
           const project = this.getActiveProject();
@@ -3939,12 +3956,30 @@
         };
       }
 
+      // Only offer payment apps the payee has set up (plus Cash). Falls back to all of them if none are set.
+      prepareSettleMethods(payee) {
+        const sel = this.settleMethodSelect; if (!sel) return;
+        const raw = this.getActiveProject().partners.find(p => p.id === payee.id) || payee;
+        const has = { 'Venmo': raw.venmo, 'Cash App': raw.cashapp, 'Zelle': raw.zelle, 'PayPal': raw.paypal };
+        const avail = Object.keys(has).filter(k => has[k]);
+        const list = avail.length ? avail.concat('Cash') : ['Venmo', 'Cash App', 'Zelle', 'PayPal', 'Cash'];
+        sel.innerHTML = list.map(k => `<option value="${k}">${k === 'Cash' ? 'Cash / In-Person' : k}</option>`).join('');
+        sel.value = list[0];
+      }
+
+      resetSettleSentState() {
+        if (!this.confirmSettleActionBtn) return;
+        this.confirmSettleActionBtn.textContent = 'Record Settlement';
+        this.confirmSettleActionBtn.classList.remove('ring-2', 'ring-white/70');
+      }
+
       updateSettlePaymentLink() {
         const amt = Math.max(0, parseFloat(this.settleInputAmount?.value) || 0);
         const method = this.settleMethodSelect?.value || 'Venmo';
         const payee = this.currentPayeeObj;
         const project = this.getActiveProject();
-        if (!payee || amt <= 0 || method === 'Cash') {
+        const meNow = this.getActiveUser();
+        if (!payee || amt <= 0 || method === 'Cash' || (meNow && meNow.id === payee.id)) {
           this.venmoDeepLink.classList.add('hidden');
           return;
         }
@@ -4025,9 +4060,10 @@
           if (this.useRecommendedSettleBtn) {
             this.useRecommendedSettleBtn.textContent = `Use Recommended ($${math.balance.toFixed(2)})`;
           }
+          this.prepareSettleMethods(math.payee);
           this.updateSettlePaymentLink();
         }
-
+        this.resetSettleSentState();
         this.settleModal.classList.remove('hidden');
       }
 
@@ -4325,6 +4361,12 @@
         if (this.currentFilter === 'active') filtered = items.filter(i => i.status === 'active');
         if (this.currentFilter === 'sold') filtered = items.filter(i => i.status === 'sold');
 
+        if (this.currentFilter === 'aging') {
+          filtered = items.filter(i => i.status === 'active' && this.daysSince(i.dateAdded) >= 30)
+            .sort((a, b) => this.daysSince(b.dateAdded) - this.daysSince(a.dateAdded));
+        }
+        this.renderAgingBanner(this.currentFilter === 'aging');
+
         this.inventoryContainer.innerHTML = '';
 
         if (filtered.length === 0) {
@@ -4364,6 +4406,7 @@
                 <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Asking</span>
                 <span class="text-base font-extrabold text-white mono block">$${item.targetPrice.toFixed(2)}</span>
                 ${hasCost ? `<span class="text-[10px] text-slate-400 block mono">Paid $${item.cost.toFixed(2)}</span>` : ''}
+                ${(() => { const d = this.daysSince(item.dateAdded); return d >= 30 ? `<span class="text-[10px] font-bold block mono ${d >= 60 ? 'text-rose-400' : 'text-amber-400'}">${d} days</span>` : ''; })()}
                </div>`;
 
           const photoHtml = item.photo
@@ -4665,10 +4708,149 @@
         });
       }
 
+      daysSince(dateStr) {
+        if (!dateStr) return 0;
+        const t = new Date(String(dateStr).slice(0, 10) + 'T00:00:00').getTime();
+        if (!t) return 0;
+        return Math.max(0, Math.floor((Date.now() - t) / 86400000));
+      }
+
+      renderAgingBanner(on) {
+        let b = document.getElementById('agingBanner');
+        if (!b) {
+          b = document.createElement('div');
+          b.id = 'agingBanner';
+          b.className = 'hidden flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs';
+          b.innerHTML = '<span>Showing unsold items 30+ days old, oldest first</span><button type="button" class="font-bold underline">Show all</button>';
+          this.inventoryContainer.parentNode.insertBefore(b, this.inventoryContainer);
+          b.querySelector('button').addEventListener('click', () => { this.filterAllItemsBtn.click(); });
+        }
+        b.classList.toggle('hidden', !on);
+      }
+
+      computeInsights(project) {
+        const money = (n) => (n < 0 ? '-' : '') + '$' + Math.abs(n).toFixed(2);
+        const items = project.items || [];
+        const active = items.filter(i => i.status !== 'sold');
+        const sold = items.filter(i => i.status === 'sold' && i.soldPrice !== null);
+        const hasCost = (i) => i.cost !== null && i.cost !== undefined;
+        const net = (i) => (i.soldPrice || 0) - (i.platformFees || 0);
+        const monthKey = (d) => String(d || '').slice(0, 7);
+        const now = new Date();
+        const cur = now.toISOString().slice(0, 7);
+        const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        const prev = prevDate.getFullYear() + '-' + String(prevDate.getMonth() + 1).padStart(2, '0');
+        const month = (key) => {
+          const sales = sold.filter(i => monthKey(i.dateSold) === key).reduce((a, i) => a + net(i), 0);
+          const spend = (project.expenses || []).filter(e => monthKey(e.date) === key).reduce((a, e) => a + (e.amount || 0), 0);
+          return { sales, spend, net: sales - spend };
+        };
+        const daysToSell = (i) => (i.dateAdded && i.dateSold) ? Math.max(0, Math.round((new Date(i.dateSold + 'T00:00:00') - new Date(i.dateAdded + 'T00:00:00')) / 86400000)) : null;
+        const avg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+        const speeds = sold.map(daysToSell).filter(x => x !== null);
+        const withCostActive = active.filter(hasCost);
+        const partners = (project.partners || []).map((pt) => {
+          const mine = items.filter(i => i.addedBy === pt.id);
+          const mySold = mine.filter(i => i.status === 'sold' && i.soldPrice !== null);
+          const costed = mySold.filter(hasCost);
+          return {
+            name: pt.name, sourced: mine.length, sold: mySold.length,
+            rate: mine.length ? Math.round(mySold.length / mine.length * 100) : null,
+            days: avg(mySold.map(daysToSell).filter(x => x !== null)),
+            profit: costed.length ? costed.reduce((a, i) => a + net(i) - i.cost, 0) : null,
+            costedCount: costed.length
+          };
+        });
+        return {
+          money, cur, prev, thisMonth: month(cur), lastMonth: month(prev),
+          unsold: active.length,
+          asking: active.reduce((a, i) => a + (i.targetPrice || 0), 0),
+          tied: withCostActive.reduce((a, i) => a + i.cost, 0),
+          noCost: active.length - withCostActive.length,
+          old30: active.filter(i => this.daysSince(i.dateAdded) >= 30).length,
+          old60: active.filter(i => this.daysSince(i.dateAdded) >= 60).length,
+          sellThrough: items.length ? Math.round(sold.length / items.length * 100) : null,
+          avgDays: avg(speeds), soldCount: sold.length, partners
+        };
+      }
+
+      renderInsights(project) {
+        const el = document.getElementById('insightsBody');
+        if (!el) return;
+        const d = this.computeInsights(project);
+        const m = d.money;
+        const delta = d.thisMonth.net - d.lastMonth.net;
+        const cell = (label, value, sub, cls) => `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">${label}</div><div class="text-base font-extrabold mono ${cls || 'text-white'}">${value}</div>${sub ? `<div class="text-[10px] text-slate-400 mt-0.5">${sub}</div>` : ''}</div>`;
+        const monthName = new Date().toLocaleString('en-US', { month: 'long' });
+        const partnerRows = d.partners.map((p) => `<tr class="border-t border-slate-800">
+            <td class="py-1.5 pr-2 font-semibold text-slate-200">${esc(p.name)}</td>
+            <td class="py-1.5 px-1 text-right mono">${p.sourced}</td>
+            <td class="py-1.5 px-1 text-right mono">${p.rate === null ? '-' : p.rate + '%'}</td>
+            <td class="py-1.5 px-1 text-right mono">${p.days === null ? '-' : Math.round(p.days) + 'd'}</td>
+            <td class="py-1.5 pl-1 text-right mono ${p.profit !== null && p.profit < 0 ? 'text-rose-400' : 'text-sky-400'}">${p.profit === null ? '-' : m(p.profit)}</td></tr>`).join('');
+        el.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-1.5"><span class="font-semibold text-slate-300">${monthName}</span>
+              <span class="text-[11px] ${delta >= 0 ? 'text-sky-400' : 'text-rose-400'} mono">${delta >= 0 ? '+' : '-'}$${Math.abs(delta).toFixed(2)} vs last month</span></div>
+            <div class="grid grid-cols-3 gap-2">
+              ${cell('Sales', m(d.thisMonth.sales), 'after fees')}
+              ${cell('Expenses', m(d.thisMonth.spend))}
+              ${cell('Net', m(d.thisMonth.net), '', d.thisMonth.net >= 0 ? 'text-sky-400' : 'text-rose-400')}
+            </div>
+          </div>
+          <div>
+            <div class="font-semibold text-slate-300 mb-1.5">Stock on hand</div>
+            <div class="grid grid-cols-2 gap-2">
+              ${cell('Unsold items', String(d.unsold), 'asking ' + m(d.asking))}
+              ${cell('Cash tied up', m(d.tied), d.noCost ? d.noCost + ' item' + (d.noCost === 1 ? '' : 's') + ' without a cost' : 'at what you paid')}
+            </div>
+            <button id="agingInsightBtn" type="button" class="mt-2 w-full text-left p-2.5 rounded-xl border ${d.old30 ? 'border-amber-500/40 bg-amber-500/10 text-amber-200' : 'border-slate-800 bg-slate-950 text-slate-400'} min-h-[44px]" ${d.old30 ? '' : 'disabled'}>
+              ${d.old30 ? `<strong>${d.old30}</strong> unsold item${d.old30 === 1 ? '' : 's'} 30+ days old${d.old60 ? `, <strong>${d.old60}</strong> over 60` : ''}. Tap to review.` : 'Nothing unsold for 30+ days.'}
+            </button>
+          </div>
+          <div>
+            <div class="font-semibold text-slate-300 mb-1.5">Selling speed</div>
+            <div class="grid grid-cols-2 gap-2">
+              ${cell('Sell-through', d.sellThrough === null ? '-' : d.sellThrough + '%', d.soldCount + ' sold')}
+              ${cell('Avg days to sell', d.avgDays === null ? '-' : Math.round(d.avgDays) + 'd', 'listed to sold')}
+            </div>
+          </div>
+          <div>
+            <div class="font-semibold text-slate-300 mb-1.5">By partner <span class="text-slate-500 font-normal">(items they added)</span></div>
+            <div class="overflow-x-auto"><table class="w-full text-[11px] text-slate-300">
+              <thead><tr class="text-slate-500 text-left"><th class="pb-1 font-semibold">Partner</th><th class="pb-1 px-1 text-right font-semibold">Added</th><th class="pb-1 px-1 text-right font-semibold">Sold</th><th class="pb-1 px-1 text-right font-semibold">Avg days</th><th class="pb-1 pl-1 text-right font-semibold">Profit</th></tr></thead>
+              <tbody>${partnerRows}</tbody></table></div>
+            <p class="text-[10px] text-slate-500 mt-1.5">Profit counts sold items that have a cost entered.</p>
+          </div>`;
+        const aging = document.getElementById('agingInsightBtn');
+        if (aging && d.old30) aging.addEventListener('click', () => {
+          this.currentFilter = 'aging';
+          [this.filterAllItemsBtn, this.filterActiveItemsBtn, this.filterSoldItemsBtn].forEach(b => { b.className = 'inv-filter px-3 min-h-[44px] rounded-full border border-slate-800 bg-slate-900 text-slate-300 text-xs font-semibold transition'; });
+          this.tabInventoryBtn.click();
+          this.renderInventory();
+        });
+        const share = document.getElementById('shareRecapBtn');
+        if (share) share.onclick = () => this.shareMonthlyRecap(project, d);
+      }
+
+      shareMonthlyRecap(project, d) {
+        const m = d.money;
+        const monthName = new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' });
+        const lines = [`${project.name} - ${monthName}`,
+          `Sales (after fees): ${m(d.thisMonth.sales)}`, `Expenses: ${m(d.thisMonth.spend)}`, `Net: ${m(d.thisMonth.net)}`,
+          `Unsold: ${d.unsold} items${d.old30 ? ` (${d.old30} over 30 days)` : ''}`,
+          d.sellThrough === null ? '' : `Sell-through: ${d.sellThrough}%${d.avgDays === null ? '' : `, avg ${Math.round(d.avgDays)} days to sell`}`,
+          ...d.partners.map(p => `${p.name}: ${p.sold} sold of ${p.sourced} added`)].filter(Boolean);
+        const text = lines.join('\n');
+        if (navigator.share) { navigator.share({ title: project.name + ' recap', text }).catch(() => {}); return; }
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => this.showToast('Recap copied')).catch(() => this.showToast('Could not copy recap'));
+      }
+
       renderLedger() {
         const project = this.getActiveProject();
         const math = this.calculateSettlement(project);
 
+        this.renderInsights(project);
         this.ledgerPartnerCards.innerHTML = '';
         math.partnerStats.forEach(stat => {
           const card = document.createElement('div');
