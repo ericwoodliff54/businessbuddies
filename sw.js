@@ -1,10 +1,12 @@
-const CACHE_NAME = 'businessbuddies-v49';
+const CACHE_NAME = 'businessbuddies-v50';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
+  './icon-maskable-192.png',
+  './icon-maskable-512.png',
   './apple-touch-icon.png',
   './logo.jpg'
 ];
