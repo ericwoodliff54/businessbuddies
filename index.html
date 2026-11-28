@@ -467,11 +467,18 @@
             <!-- Populated via JS -->
           </div>
         </div>
+
+        <!-- Shared-project activity feed -->
+        <div id="activityCard" class="hidden pt-2 border-t border-slate-800">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Who Did What</h3>
+          <div id="activityLogContainer" class="space-y-1.5 text-xs"></div>
+        </div>
       </div>
     </section>
 
     <!-- ==================== TAB 4: PARTNERS & SPLITS ==================== -->
     <section id="panelPartners" class="hidden space-y-4">
+      <div id="proposalBanner" class="hidden"></div>
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -503,16 +510,16 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-xs font-bold text-white flex items-center gap-1.5">
-              <span></span> 2-Person QR Partner Sync
+              <span></span> Partner Sync
             </h3>
-            <p class="text-[11px] text-slate-400">Share this project's live inventory, expenses, and waterfall ledger with your partner.</p>
+            <p class="text-[11px] text-slate-400">Each partner uses their own phone and is identified by it. Every change is logged with who made it.</p>
           </div>
           <span id="syncStatusPill" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700">Not Linked</span>
         </div>
 
         <div id="syncUnlinkedBox" class="flex flex-wrap gap-2">
           <button type="button" id="createSyncRoomBtn" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition flex items-center gap-1.5">
-            <span></span> Create Sync QR
+            <span></span> Share this project
           </button>
           <button type="button" id="scanJoinSyncBtn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
@@ -532,7 +539,7 @@
         </div>
 
         <div id="manualJoinBox" class="hidden flex flex-col sm:flex-row gap-2">
-          <input type="text" id="manualJoinTokenInput" placeholder="Paste invite token (BB-XXXXXX:secret)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white mono placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+          <input type="text" id="manualJoinTokenInput" placeholder="Paste invite (BB_INVITE:BB-XXXXXX:...)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white mono placeholder-slate-500 focus:outline-none focus:border-indigo-500">
           <button type="button" id="submitManualJoinBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shrink-0">Join Ledger</button>
         </div>
 
@@ -547,6 +554,18 @@
                 <button type="button" id="copySyncTokenBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">Copy Invite Token</button>
                 <button type="button" id="unlinkSyncBtn" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[11px] font-semibold transition">Unlink</button>
               </div>
+            </div>
+          </div>
+          <div id="syncMembersList" class="space-y-2"></div>
+          <div id="inviteBox" class="hidden p-3 rounded-xl bg-slate-950 border border-sky-500/40 space-y-2 text-center">
+            <div id="inviteBoxTitle" class="text-xs font-semibold text-slate-200"></div>
+            <div id="inviteQrContainer" class="bg-white p-2 rounded-lg inline-block"></div>
+            <div class="text-[10px] text-slate-400">One-time invite. It works once and expires in 7 days.</div>
+            <div id="inviteTextLabel" class="text-[10px] text-slate-500 mono break-all"></div>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button type="button" id="copyInviteBtn" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-bold transition">Copy invite</button>
+              <button type="button" id="shareInviteBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">Share</button>
+              <button type="button" id="closeInviteBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">Done</button>
             </div>
           </div>
         </div>
@@ -1121,6 +1140,17 @@
     const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x)) ? Object.keys(x).sort().reduce((o, key) => { o[key] = x[key]; return o; }, {}) : x);
     // The copy of a project that is shared with a partner: everything except this phone's own sync settings.
     const syncView = (proj) => { const c = cloneJson(proj); delete c.sync; return c; };
+    // Projects shared with the v2 worker know which partner this phone belongs to. Older shared projects only have a shared secret.
+    const isSharedMember = (proj) => !!(proj && proj.sync && proj.sync.memberId);
+    const syncHeaders = (sync) => (sync && sync.memberId) ? { 'X-Member-Key': sync.secret } : { 'X-Sync-Secret': sync.secret };
+    const timeAgo = (iso) => {
+      const sec = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+      if (!Number.isFinite(sec)) return '';
+      if (sec < 60) return 'just now';
+      if (sec < 3600) return Math.floor(sec / 60) + 'm ago';
+      if (sec < 86400) return Math.floor(sec / 3600) + 'h ago';
+      return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric' });
+    };
 
     // Makes data that arrived from a partner safe to render and calculate with (right types, no missing lists).
     function sanitizeProject(raw) {
@@ -1468,6 +1498,11 @@
 
       getActiveUser() {
         const p = this.getActiveProject();
+        // On a shared project this phone belongs to one partner. Nobody can act as someone else.
+        if (p.sync && p.sync.memberId) {
+          const me = p.partners.find(u => u.id === p.sync.memberId);
+          if (me) { this.state.activeUserId = me.id; return me; }
+        }
         let u = p.partners.find(u => u.id === this.state.activeUserId);
         if (!u) {
           u = p.partners[0];
@@ -1574,6 +1609,14 @@
         this.submitManualJoinBtn = document.getElementById('submitManualJoinBtn');
         this.syncQrContainer = document.getElementById('syncQrContainer');
         this.syncRoomCodeLabel = document.getElementById('syncRoomCodeLabel');
+        this.syncMembersList = document.getElementById('syncMembersList');
+        this.inviteBox = document.getElementById('inviteBox');
+        this.inviteBoxTitle = document.getElementById('inviteBoxTitle');
+        this.inviteQrContainer = document.getElementById('inviteQrContainer');
+        this.inviteTextLabel = document.getElementById('inviteTextLabel');
+        this.proposalBanner = document.getElementById('proposalBanner');
+        this.activityCard = document.getElementById('activityCard');
+        this.activityLogContainer = document.getElementById('activityLogContainer');
         this.syncLastUpdatedLabel = document.getElementById('syncLastUpdatedLabel');
         this.syncNowBtn = document.getElementById('syncNowBtn');
         this.copySyncTokenBtn = document.getElementById('copySyncTokenBtn');
@@ -1801,6 +1844,10 @@
         // Switch active user profile
         this.elProfileSwitchBtn.addEventListener('click', () => {
           const project = this.getActiveProject();
+          if (isSharedMember(project)) {
+            this.showToast(`You're signed in as ${this.getActiveUser().name} on this phone`);
+            return;
+          }
           const currIdx = project.partners.findIndex(p => p.id === this.state.activeUserId);
           const nextIdx = (currIdx + 1) % project.partners.length;
           this.state.activeUserId = project.partners[nextIdx].id;
@@ -1914,6 +1961,16 @@
             return;
           }
           const method = this.settleMethodSelect?.value || 'Cash';
+          const shared = isSharedMember(project);
+          const meId = this.getActiveUser().id;
+          if (shared && meId !== math.payer.id && meId !== math.payee.id) {
+            this.showToast('Only the two partners in this payment can record it');
+            return;
+          }
+          if (shared && project.settlements.some(x => x.status === 'pending')) {
+            this.showToast('A payment is already waiting to be confirmed');
+            return;
+          }
           const entry = {
             id: 'set_' + Date.now(),
             date: new Date().toISOString().split('T')[0],
@@ -1925,11 +1982,12 @@
             method,
             notes: `Paid ${math.payee.name} via ${method}.`
           };
+          if (shared) { entry.status = 'pending'; entry.createdBy = meId; }
           project.settlements.push(entry);
           this.saveState();
           this.settleModal.classList.add('hidden');
           this.renderAll();
-          this.showToast(`Recorded $${customAmt.toFixed(2)} via ${method}`);
+          this.showToast(shared ? `Sent $${customAmt.toFixed(2)} for ${meId === math.payer.id ? math.payee.name : math.payer.name} to confirm` : `Recorded $${customAmt.toFixed(2)} via ${method}`);
         });
 
         // Inventory filters
@@ -1962,7 +2020,7 @@
             this.populatePartnerDropdown(this.itemInputHeldBy);
             this.itemInputHeldBy.value = this.state.activeUserId;
           }
-          this.itemModal.classList.remove('hidden');
+          this.itemModal.classList.remove('hidden'); this.lockIdentityInputs();
         };
         this.openAddItemModalBtn.addEventListener('click', openItemModal);
         this.emptyStateAddBtn.addEventListener('click', openItemModal);
@@ -2260,6 +2318,19 @@
           this.submitManualJoinBtn.addEventListener('click', () => this.joinSyncFromToken(this.manualJoinTokenInput.value));
         }
         if (this.syncNowBtn) this.syncNowBtn.addEventListener('click', () => this.pullActiveProjectSync(false));
+        const copyInviteBtn = document.getElementById('copyInviteBtn');
+        const shareInviteBtn = document.getElementById('shareInviteBtn');
+        const closeInviteBtn = document.getElementById('closeInviteBtn');
+        if (copyInviteBtn) copyInviteBtn.addEventListener('click', () => {
+          const t = this.inviteTextLabel.textContent;
+          navigator.clipboard?.writeText(t).then(() => this.showToast('Invite copied')).catch(() => this.showToast('Copy not supported on this browser'));
+        });
+        if (shareInviteBtn) shareInviteBtn.addEventListener('click', () => {
+          const t = this.inviteTextLabel.textContent;
+          if (navigator.share) navigator.share({ title: 'BusinessBuddies invite', text: t }).catch(() => {});
+          else navigator.clipboard?.writeText(t).then(() => this.showToast('Invite copied'));
+        });
+        if (closeInviteBtn) closeInviteBtn.addEventListener('click', () => { this.inviteBox.classList.add('hidden'); this.inviteTextLabel.textContent = ''; this.inviteQrContainer.innerHTML = ''; });
         if (this.copySyncTokenBtn) {
           this.copySyncTokenBtn.addEventListener('click', () => {
             const p = this.getActiveProject();
@@ -2288,6 +2359,7 @@
           }
         });
         setTimeout(() => this.pullActiveProjectSync(true), 1600);
+        setInterval(() => { if (!document.hidden) this.pullActiveProjectSync(true); }, 25000);
 
 
         if (this.themeDarkBtn) {
@@ -2836,22 +2908,36 @@
         if (!this.syncStatusPill) return;
         const proj = this.getActiveProject();
         if (proj.sync && proj.sync.code && proj.sync.secret) {
-          this.syncStatusPill.textContent = `Linked • ${proj.sync.code}`;
-          this.syncStatusPill.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30';
+          const shared = isSharedMember(proj);
+          if (proj.sync.revoked) {
+            this.syncStatusPill.textContent = 'Signed out';
+            this.syncStatusPill.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/40';
+          } else {
+            this.syncStatusPill.textContent = `${shared ? 'Shared' : 'Linked'} • ${proj.sync.code}`;
+            this.syncStatusPill.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30';
+          }
           this.syncUnlinkedBox.classList.add('hidden');
           this.manualJoinBox.classList.add('hidden');
           this.syncLinkedBox.classList.remove('hidden');
           this.syncRoomCodeLabel.textContent = proj.sync.code;
-          this.syncLastUpdatedLabel.textContent = proj.sync.updatedAt
-            ? `Last synced: ${new Date(proj.sync.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (v${proj.sync.version || 1})`
-            : 'Synced';
+          this.syncLastUpdatedLabel.textContent = proj.sync.revoked
+            ? 'Your access was reset. Ask a partner for a new invite.'
+            : (proj.sync.updatedAt
+              ? `Last synced: ${new Date(proj.sync.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (v${proj.sync.version || 1})`
+              : 'Synced');
 
-          if (typeof window.qrcode === 'function' && this.syncQrContainer) {
-            const qr = window.qrcode(0, 'M');
-            qr.addData(`BB_SYNC:${proj.sync.code}:${proj.sync.secret}`);
-            qr.make();
-            this.syncQrContainer.innerHTML = qr.createImgTag(4, 2);
+          // Shared projects use per-partner invites. Only rooms made by older versions still show the single shared QR.
+          if (this.syncQrContainer) {
+            this.syncQrContainer.parentElement.classList.toggle('hidden', shared);
+            if (!shared && typeof window.qrcode === 'function') {
+              const qr = window.qrcode(0, 'M');
+              qr.addData(`BB_SYNC:${proj.sync.code}:${proj.sync.secret}`);
+              qr.make();
+              this.syncQrContainer.innerHTML = qr.createImgTag(4, 2);
+            }
           }
+          if (shared) this.renderSyncMembers(proj);
+          else if (this.syncMembersList) this.syncMembersList.innerHTML = '<div class="text-[11px] text-amber-300 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30">This project uses the older shared-code sync, so changes are not tied to a person. Use Unlink, then Share this project to switch to personal sign-in.</div>';
         } else {
           this.syncStatusPill.textContent = 'Not Linked';
           this.syncStatusPill.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700';
@@ -2860,9 +2946,59 @@
         }
       }
 
+      renderSyncMembers(proj) {
+        if (!this.syncMembersList) return;
+        const me = proj.sync.memberId;
+        const members = proj.sync.members || {};
+        this.syncMembersList.innerHTML = '';
+        const title = document.createElement('div');
+        title.className = 'text-[11px] font-bold uppercase tracking-wider text-slate-400';
+        title.textContent = 'Partners on this project';
+        this.syncMembersList.appendChild(title);
+        proj.partners.forEach(pt => {
+          const claimed = !!(members[pt.id] && members[pt.id].claimed) || pt.id === me;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950 border border-slate-800';
+          row.innerHTML = `
+            <div class="min-w-0">
+              <span class="text-xs font-bold text-white">${esc(pt.name)}</span>
+              ${pt.id === me ? '<span class="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">You</span>' : ''}
+              ${pt.id === proj.sync.ownerId ? '<span class="ml-1 text-[10px] text-slate-400">owner</span>' : ''}
+              <div class="text-[10px] ${claimed ? 'text-slate-400' : 'text-amber-300'}">${claimed ? 'Joined' : 'Has not joined yet'}</div>
+            </div>`;
+          if (pt.id !== me) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'invite-btn shrink-0 px-3 min-h-[36px] rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-bold transition';
+            btn.textContent = claimed ? 'New phone' : 'Invite';
+            btn.addEventListener('click', () => this.inviteForPartner(pt));
+            row.appendChild(btn);
+          }
+          this.syncMembersList.appendChild(row);
+        });
+      }
+
+      // Builds this phone's sync settings after talking to the worker. Notes about the room (who joined, the activity feed,
+      // a pending split proposal) are kept here, on this phone only.
+      buildSync(old, data, base) {
+        const prev = old || {};
+        return {
+          code: prev.code || data.code,
+          secret: prev.secret,
+          memberId: prev.memberId,
+          ownerId: data.ownerId || prev.ownerId,
+          version: data.version,
+          updatedAt: data.updatedAt,
+          base,
+          members: data.members || prev.members || {},
+          log: data.log || prev.log || [],
+          proposal: data.proposal !== undefined ? data.proposal : (prev.proposal || null)
+        };
+      }
+
       async createSyncRoom() {
         if (!this.getTierState().isPro) {
-          this.openProModal('2-Person QR Sync is a Pro feature — start your 7-day free trial!');
+          this.openProModal('Partner Sync is a Pro feature — start your 7-day free trial!');
           return;
         }
         const workerUrl = this.getWorkerUrl();
@@ -2871,22 +3007,61 @@
           return;
         }
         const proj = this.getActiveProject();
-        const cleanProj = JSON.parse(JSON.stringify(proj));
-        delete cleanProj.sync;
+        const me = this.getActiveUser();
+        const cleanProj = syncView(proj);
         try {
           const res = await fetch(`${workerUrl}/sync/create`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ project: cleanProj })
+            body: JSON.stringify({ project: cleanProj, ownerId: me.id })
           });
           const data = await res.json();
           if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to create sync room');
-          proj.sync = { code: data.code, secret: data.syncSecret, version: data.version, updatedAt: data.updatedAt, base: cleanProj };
+          proj.sync = { code: data.code, secret: data.memberKey, memberId: data.memberId, ownerId: data.memberId, version: data.version, updatedAt: data.updatedAt, base: cleanProj, members: {}, log: [], proposal: null };
           this.saveState(true);
-          this.renderSyncStatus();
-          this.showToast(`Sync room ${data.code} created!`);
+          this.renderAll();
+          this.showToast(`Shared as ${me.name}. Now invite your partners.`);
+          this.pullActiveProjectSync(true);
         } catch (err) {
           this.showToast('Sync error: ' + err.message);
+        }
+      }
+
+      async inviteForPartner(partner) {
+        const workerUrl = this.getWorkerUrl();
+        const proj = this.getActiveProject();
+        if (!workerUrl || !isSharedMember(proj)) return;
+        const claimed = !!(proj.sync.members && proj.sync.members[partner.id] && proj.sync.members[partner.id].claimed);
+        const go = async () => {
+          try {
+            const res = await fetch(`${workerUrl}/sync/invite`, {
+              method: 'POST',
+              headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(proj.sync)),
+              body: JSON.stringify({ code: proj.sync.code, partnerId: partner.id })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.ok) throw new Error(data.error || 'Could not create invite');
+            const text = `BB_INVITE:${proj.sync.code}:${data.token}`;
+            this.inviteBoxTitle.textContent = `Invite for ${partner.name}. Have them scan this or paste the text.`;
+            this.inviteTextLabel.textContent = text;
+            this.inviteQrContainer.innerHTML = '';
+            if (typeof window.qrcode === 'function') {
+              const qr = window.qrcode(0, 'M');
+              qr.addData(text);
+              qr.make();
+              this.inviteQrContainer.innerHTML = qr.createImgTag(4, 2);
+            }
+            this.inviteBox.classList.remove('hidden');
+            this.inviteBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            this.pullActiveProjectSync(true);
+          } catch (err) {
+            this.showToast('Invite failed: ' + err.message);
+          }
+        };
+        if (claimed) {
+          this.showConfirm('Sign in on a new phone?', `${partner.name} will be signed out of their current phone as soon as the new invite is used. This is recorded in the activity feed for everyone.`, go, false);
+        } else {
+          go();
         }
       }
 
@@ -2896,33 +3071,45 @@
           this.showToast('Save your Cloudflare Worker URL first');
           return;
         }
-        const cleaned = (rawInput || '').trim().replace(/^BB_SYNC:/i, '');
-        const parts = cleaned.split(':');
+        const raw = (rawInput || '').trim();
+        const isInvite = /^BB_INVITE:/i.test(raw);
+        const parts = raw.replace(/^BB_(SYNC|INVITE):/i, '').split(':');
         if (parts.length !== 2 || !parts[0] || !parts[1]) {
-          this.showToast('Invalid invite format (use BB-XXXXXX:secret)');
+          this.showToast('Invalid invite. It should look like BB_INVITE:BB-XXXXXX:...');
           return;
         }
-        const [code, secret] = [parts[0].trim().toUpperCase(), parts[1].trim()];
+        const code = parts[0].trim().toUpperCase();
+        const secret = parts[1].trim();
         try {
-          const res = await this.syncPullRequest(workerUrl, code, secret);
-          const data = await res.json();
-          if (!res.ok || !data.ok || !data.project) throw new Error(data.error || 'Could not join room');
-
+          let data, sync;
+          if (isInvite) {
+            const res = await fetch(`${workerUrl}/sync/claim`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ code, token: secret })
+            });
+            data = await res.json();
+            if (!res.ok || !data.ok || !data.project) throw new Error(data.error || 'Could not join');
+            sync = { code, secret: data.memberKey, memberId: data.memberId };
+          } else {
+            const res = await this.syncPullRequest(workerUrl, { code, secret });
+            data = await res.json();
+            if (!res.ok || !data.ok || !data.project) throw new Error(data.error || 'Could not join room');
+            sync = { code, secret };
+          }
           const incoming = sanitizeProject(data.project);
           const idx = this.state.projects.findIndex(p => p.id === incoming.id);
           // If this phone already has a copy of the project, keep anything that only exists here and let the shared copy win ties.
           const merged = idx >= 0 ? mergeProjects(null, syncView(this.state.projects[idx]), incoming, false) : incoming;
           const needsPush = idx >= 0 && stable(merged) !== stable(incoming);
-          merged.sync = { code, secret, version: data.version, updatedAt: data.updatedAt, base: cloneJson(incoming) };
-          if (idx >= 0) {
-            this.state.projects[idx] = merged;
-          } else {
-            this.state.projects.push(merged);
-          }
+          merged.sync = this.buildSync(sync, data, cloneJson(incoming));
+          if (idx >= 0) this.state.projects[idx] = merged; else this.state.projects.push(merged);
           this.state.activeProjectId = merged.id;
+          if (sync.memberId) this.state.activeUserId = sync.memberId;
           this.saveState(true);
           this.renderAll();
-          this.showToast(`Joined synced ledger ${code}!`);
+          const who = sync.memberId ? (merged.partners.find(x => x.id === sync.memberId) || {}).name : '';
+          this.showToast(who ? `Joined as ${who}` : `Joined synced ledger ${code}!`);
           if (needsPush) {
             localStorage.setItem('businessbuddies_pending_sync', '1');
             this.pushActiveProjectSync(true);
@@ -2932,25 +3119,40 @@
         }
       }
 
-      // The secret goes in a header so it does not end up in server logs. A worker that has not been updated yet
-      // rejects that header, so fall back to the old query-string form in that case.
-      async syncPullRequest(workerUrl, code, secret) {
-        const url = `${workerUrl}/sync/pull?code=${encodeURIComponent(code)}`;
+      async syncPullRequest(workerUrl, sync) {
+        const url = `${workerUrl}/sync/pull?code=${encodeURIComponent(sync.code)}`;
         try {
-          return await fetch(url, { headers: { 'X-Sync-Secret': secret } });
+          return await fetch(url, { headers: syncHeaders(sync) });
         } catch (e) {
-          return await fetch(`${url}&secret=${encodeURIComponent(secret)}`);
+          if (sync.memberId) throw e;
+          return await fetch(`${url}&secret=${encodeURIComponent(sync.secret)}`); // very old workers only
+        }
+      }
+
+      markAccessLost(proj, message) {
+        if (proj.sync && !proj.sync.revoked) {
+          proj.sync.revoked = true;
+          this.saveState(true);
+          this.renderSyncStatus();
+          this.showToast(message || 'Your access to this project was reset. Ask a partner for a new invite.', 'Warning');
         }
       }
 
       async pullActiveProjectSync(silent = false) {
         const workerUrl = this.getWorkerUrl();
         const proj = this.getActiveProject();
-        if (!workerUrl || !proj || !proj.sync || !proj.sync.code || !proj.sync.secret) return;
+        if (!workerUrl || !proj || !proj.sync || !proj.sync.code || !proj.sync.secret || proj.sync.revoked) return;
         try {
-          const res = await this.syncPullRequest(workerUrl, proj.sync.code, proj.sync.secret);
+          const res = await this.syncPullRequest(workerUrl, proj.sync);
           const data = await res.json();
+          if (res.status === 403 && data.code === 'auth') { this.markAccessLost(proj, data.error); return; }
           if (!res.ok || !data.ok || !data.project) throw new Error(data.error || 'Pull failed');
+          const me = proj.sync.memberId;
+          const metaBefore = stable([proj.sync.members, (proj.sync.log || []).length, proj.sync.proposal]);
+          const seen = new Set((proj.sync.log || []).map(e => e.id));
+          const fresh = (data.log || []).filter(e => !seen.has(e.id) && e.by !== me);
+          const hadProposal = proj.sync.proposal ? proj.sync.proposal.id : null;
+          let rendered = false;
           if ((data.version || 0) > (proj.sync.version || 0)) {
             const remote = sanitizeProject(data.project);
             const local = syncView(proj);
@@ -2958,44 +3160,77 @@
             // Does this phone have edits the partner has not seen yet?
             const hasLocalEdits = base ? stable(local) !== stable(base) : localStorage.getItem('businessbuddies_pending_sync') === '1';
             const updated = hasLocalEdits ? mergeProjects(base, local, remote, true) : remote;
-            updated.sync = { code: proj.sync.code, secret: proj.sync.secret, version: data.version, updatedAt: data.updatedAt, base: cloneJson(remote) };
+            updated.sync = this.buildSync(proj.sync, data, cloneJson(remote));
             const idx = this.state.projects.findIndex(p => p.id === proj.id);
             if (idx >= 0) this.state.projects[idx] = updated;
             this.saveState(true);
             this.renderAll();
+            rendered = true;
             this.triggerFeedback('success');
-            this.sendAppNotification('BusinessBuddies Synced', `Partner updated ${updated.name} (v${data.version})`);
+            if (fresh.length) this.sendAppNotification('BusinessBuddies', fresh[fresh.length - 1].text);
             if (!silent) this.showToast(`Synced v${data.version} from partner`, '↻');
             if (hasLocalEdits) {
               // Send the merged result back so both phones end up with the same ledger.
               localStorage.setItem('businessbuddies_pending_sync', '1');
               this.pushActiveProjectSync(true);
             }
-          } else if (!silent) {
-            this.showToast('Ledger already up to date', 'Done');
+          } else {
+            proj.sync.members = data.members || proj.sync.members;
+            proj.sync.log = data.log || proj.sync.log;
+            proj.sync.proposal = data.proposal || null;
+            if (data.ownerId) proj.sync.ownerId = data.ownerId;
+            if (stable([proj.sync.members, (proj.sync.log || []).length, proj.sync.proposal]) !== metaBefore) {
+              this.saveState(true);
+              this.renderAll();
+              rendered = true;
+            } else if (!silent) {
+              this.showToast('Ledger already up to date', 'Done');
+            }
+          }
+          const prop = data.proposal;
+          if (prop && prop.id !== hadProposal && prop.by !== me) {
+            const who = (proj.partners.find(x => x.id === prop.by) || {}).name || 'A partner';
+            this.showToast(`${who} proposed a new split. Review it in Partners.`, 'Warning');
           }
         } catch (err) {
           if (!silent) this.showToast('Sync pull failed: ' + err.message);
         }
       }
 
+      // The worker refused a change (for example someone tried to put money in another partner's name). Drop it and show the shared copy.
+      adoptSharedCopy(proj, data) {
+        const remote = sanitizeProject(data.project);
+        remote.sync = this.buildSync(proj.sync, data, cloneJson(remote));
+        const idx = this.state.projects.findIndex(p => p.id === proj.id);
+        if (idx >= 0) this.state.projects[idx] = remote;
+        localStorage.removeItem('businessbuddies_pending_sync');
+        this.saveState(true);
+        this.renderAll();
+      }
+
       async pushActiveProjectSync(silent = false, attempt = 0) {
         const workerUrl = this.getWorkerUrl();
         const proj = this.getActiveProject();
-        if (!workerUrl || !proj || !proj.sync || !proj.sync.code || !proj.sync.secret) return;
+        if (!workerUrl || !proj || !proj.sync || !proj.sync.code || !proj.sync.secret || proj.sync.revoked) return;
         const cleanProj = syncView(proj);
         try {
           const res = await fetch(`${workerUrl}/sync/push`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code: proj.sync.code, secret: proj.sync.secret, baseVersion: proj.sync.version, project: cleanProj })
+            headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(proj.sync)),
+            body: JSON.stringify({ code: proj.sync.code, baseVersion: proj.sync.version, project: cleanProj })
           });
           const data = await res.json();
+          if (res.status === 403 && data.code === 'auth') { this.markAccessLost(proj, data.error); return; }
+          if (res.status === 403 && data.rejected && data.project) {
+            this.adoptSharedCopy(proj, data);
+            this.showToast('Not saved: ' + data.error, 'Warning');
+            return;
+          }
           if (res.status === 409 && data.conflict && data.project && attempt < 3) {
             // The partner pushed first. Merge their changes with ours instead of overwriting them, then push the result.
             const remote = sanitizeProject(data.project);
             const merged = mergeProjects(proj.sync.base || null, cleanProj, remote, true);
-            merged.sync = { code: proj.sync.code, secret: proj.sync.secret, version: data.version, updatedAt: data.updatedAt, base: cloneJson(remote) };
+            merged.sync = this.buildSync(proj.sync, data, cloneJson(remote));
             const idx = this.state.projects.findIndex(p => p.id === proj.id);
             if (idx >= 0) this.state.projects[idx] = merged;
             this.saveState(true);
@@ -3007,14 +3242,87 @@
             proj.sync.version = data.version;
             proj.sync.updatedAt = data.updatedAt;
             proj.sync.base = cleanProj;
+            if (data.project) {
+              // The worker kept some of what we sent back (a split change waiting for approval, or a payment it marked pending).
+              const held = sanitizeProject(data.project);
+              const localSum = (proj.partners || []).reduce((t, x) => t + (Number(x.split) || 0), 0);
+              if (data.proposalCreated || Math.abs(localSum - 100) <= 0.05) proj.partners = held.partners;
+              proj.settlements = held.settlements;
+              proj.sync.base = Object.assign(cloneJson(cleanProj), { partners: cloneJson(held.partners), settlements: cloneJson(held.settlements) });
+              if (data.proposalCreated) this.showToast('Split change sent to your partners for approval', 'Done');
+            }
             this.saveState(true);
-            this.renderSyncStatus();
+            this.renderAll();
             if (!silent) this.showToast('Pushed update to partner', 'Done');
+            this.pullActiveProjectSync(true);
           } else {
             localStorage.setItem('businessbuddies_pending_sync', '1');
           }
         } catch {
           localStorage.setItem('businessbuddies_pending_sync', '1');
+        }
+      }
+
+      renderActivity() {
+        if (!this.activityCard) return;
+        const proj = this.getActiveProject();
+        const log = isSharedMember(proj) ? (proj.sync.log || []) : [];
+        this.activityCard.classList.toggle('hidden', !log.length);
+        this.activityLogContainer.innerHTML = '';
+        log.slice(-40).reverse().forEach(e => {
+          const row = document.createElement('div');
+          row.className = 'flex items-start justify-between gap-3 p-2 rounded-lg bg-slate-950/60 border border-slate-800/60';
+          row.innerHTML = `<span class="text-slate-300">${esc(e.text)}</span><span class="text-[10px] text-slate-500 shrink-0">${esc(timeAgo(e.at))}</span>`;
+          this.activityLogContainer.appendChild(row);
+        });
+      }
+
+      renderProposalBanner() {
+        if (!this.proposalBanner) return;
+        const proj = this.getActiveProject();
+        const prop = isSharedMember(proj) ? proj.sync.proposal : null;
+        if (!prop) { this.proposalBanner.classList.add('hidden'); this.proposalBanner.innerHTML = ''; return; }
+        const me = proj.sync.memberId;
+        const byName = (proj.partners.find(x => x.id === prop.by) || {}).name || 'A partner';
+        const mine = prop.by === me;
+        const approved = !!(prop.approvals && prop.approvals[me]);
+        this.proposalBanner.className = 'p-4 rounded-2xl bg-amber-500/10 border border-amber-500/40 space-y-2';
+        this.proposalBanner.innerHTML = `
+          <div class="text-xs font-bold text-amber-300">${mine ? 'Waiting for approval' : esc(byName) + ' wants to change the split'}</div>
+          <div class="text-sm font-semibold text-white">${esc(prop.summary)}</div>
+          <div class="text-[11px] text-slate-400">Profit splits only change when every partner agrees.</div>
+          <div class="flex gap-2 pt-1">
+            ${mine
+              ? '<button type="button" data-act="cancel" class="prop-btn px-3 min-h-[40px] rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold">Withdraw</button>'
+              : (approved
+                ? '<span class="text-xs text-slate-400 py-2">You approved this.</span>'
+                : '<button type="button" data-act="approve" class="prop-btn px-4 min-h-[40px] rounded-lg bg-sky-600 text-white text-xs font-bold">Approve</button><button type="button" data-act="reject" class="prop-btn px-4 min-h-[40px] rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold">Decline</button>')}
+          </div>`;
+        this.proposalBanner.querySelectorAll('.prop-btn').forEach(b => b.addEventListener('click', () => this.respondProposal(b.dataset.act, prop.id)));
+      }
+
+      async respondProposal(action, id) {
+        const workerUrl = this.getWorkerUrl();
+        const proj = this.getActiveProject();
+        if (!workerUrl || !isSharedMember(proj)) return;
+        try {
+          const res = await fetch(`${workerUrl}/sync/proposal`, {
+            method: 'POST',
+            headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(proj.sync)),
+            body: JSON.stringify({ code: proj.sync.code, action, id })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || 'Could not update the proposal');
+          const remote = sanitizeProject(data.project);
+          remote.sync = this.buildSync(proj.sync, data, cloneJson(remote));
+          const idx = this.state.projects.findIndex(p => p.id === proj.id);
+          if (idx >= 0) this.state.projects[idx] = remote;
+          this.saveState(true);
+          this.renderAll();
+          this.showToast(action === 'approve' ? 'Approved' : action === 'reject' ? 'Declined' : 'Withdrawn', 'Done');
+        } catch (err) {
+          this.showToast(err.message);
+          this.pullActiveProjectSync(true);
         }
       }
 
@@ -3040,7 +3348,7 @@
             if (!this.joinSyncStream) return;
             try {
               const codes = await detector.detect(this.joinSyncVideo);
-              if (codes && codes.length > 0 && codes[0].rawValue.startsWith('BB_SYNC:')) {
+              if (codes && codes.length > 0 && /^BB_(SYNC|INVITE):/.test(codes[0].rawValue)) {
                 const raw = codes[0].rawValue;
                 this.stopJoinSyncScanner();
                 await this.joinSyncFromToken(raw);
@@ -3117,8 +3425,38 @@
           initialShares[this.state.activeUserId] = 0;
         }
 
+        if (this.expInputAmount) this.expInputAmount.disabled = false;
+        if (this.expQuickSplitBar) this.expQuickSplitBar.classList.remove('hidden');
         this.renderExpenseShareInputs(initialShares);
         this.expenseModal.classList.remove('hidden');
+        this.applyExpenseLock(expId);
+      }
+
+      // On a shared project you can only log money you paid yourself, and only the payer can change an expense's amount.
+      applyExpenseLock(expId) {
+        const project = this.getActiveProject();
+        if (!isSharedMember(project)) return;
+        const me = this.getActiveUser().id;
+        const exp = expId ? project.expenses.find(e => e.id === expId) : null;
+        const notMine = !!exp && exp.paidBy !== me;
+        this.expPartnerSharesList.querySelectorAll('.exp-share-input').forEach(inp => {
+          if (inp.dataset.partnerId !== me) { inp.value = '0.00'; inp.disabled = true; }
+          else if (notMine) inp.disabled = true;
+          else if (!exp) inp.value = (parseFloat(this.expInputAmount.value) || 0).toFixed(2);
+        });
+        if (this.expInputAmount) this.expInputAmount.disabled = notMine;
+        if (this.expQuickSplitBar) this.expQuickSplitBar.classList.add('hidden');
+        this.updateExpenseShareStatus();
+      }
+
+      lockIdentityInputs() {
+        const shared = isSharedMember(this.getActiveProject());
+        const me = shared ? this.getActiveUser().id : null;
+        [this.itemInputAddedBy, this.soldInputSoldBy, this.soldInputCollectedBy].forEach(sel => { if (sel) sel.disabled = shared; });
+        if (shared) {
+          if (this.soldInputSoldBy) this.soldInputSoldBy.value = me;
+          if (this.soldInputCollectedBy) this.soldInputCollectedBy.value = me;
+        }
       }
 
       renderExpenseShareInputs(initialShares = {}) {
@@ -3382,6 +3720,7 @@
 
         // 3. Adjust for manual settlements recorded in history
         project.settlements.forEach(s => {
+          if (s.status === 'pending') return; // a payment only counts once the other person has confirmed it
           const payer = project.partners.find(p => (s.fromId && p.id === s.fromId) || p.name === s.from);
           const payee = project.partners.find(p => (s.toId && p.id === s.toId) || p.name === s.to);
           if (payer && payee) {
@@ -3695,6 +4034,7 @@
         this.elCurrentProjectName.textContent = project.name;
         this.elActiveUserName.textContent = user.name;
         this.elActiveUserAvatar.textContent = user.name.charAt(0).toUpperCase();
+        this.elProfileSwitchBtn.title = isSharedMember(project) ? `Signed in as ${user.name}` : 'Active user - tap to switch';
       }
 
       renderHeroAndSettlement() {
@@ -4053,7 +4393,7 @@
         if (this.soldAutoFeeCheck && this.soldAutoFeeCheck.checked && this.soldInputPrice) {
           this.soldInputPrice.dispatchEvent(new Event('input'));
         }
-        this.markSoldModal.classList.remove('hidden');
+        this.markSoldModal.classList.remove('hidden'); this.lockIdentityInputs();
       }
 
       openEditItemModal(item) {
@@ -4080,7 +4420,7 @@
           this.photoPreviewImg.src = '';
         }
 
-        this.itemModal.classList.remove('hidden');
+        this.itemModal.classList.remove('hidden'); this.lockIdentityInputs();
       }
 
       renderExpenses() {
@@ -4212,19 +4552,43 @@
         if (project.settlements.length === 0) {
           this.settlementHistoryContainer.innerHTML = '<div class="text-slate-500 italic py-2">No historical settlements recorded yet. Tap "Settle Up" to record a cash transfer.</div>';
         } else {
+          const meId = isSharedMember(project) ? this.getActiveUser().id : null;
           project.settlements.slice().reverse().forEach(s => {
             const row = document.createElement('div');
-            row.className = 'p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/60 flex items-center justify-between';
+            const pending = s.status === 'pending';
+            const involved = meId && (s.fromId === meId || s.toId === meId);
+            const canConfirm = pending && involved && s.createdBy !== meId;
+            const canCancel = pending && involved && s.createdBy === meId;
+            row.className = 'p-2.5 rounded-lg bg-slate-950/60 border ' + (pending ? 'border-amber-500/40' : 'border-slate-800/60') + ' flex items-center justify-between gap-2';
             row.innerHTML = `
-              <div>
+              <div class="min-w-0">
                 <span class="font-bold text-slate-200">${esc(s.from)}</span> transferred to <span class="font-bold text-sky-300">${esc(s.to)}</span>
                 <div class="text-[10px] text-slate-500 mt-0.5">${esc(s.date)} • ${esc(s.notes || 'Settlement')}</div>
+                ${pending ? `<div class="text-[10px] font-semibold text-amber-300 mt-0.5">Waiting for ${esc(s.createdBy === s.fromId ? s.to : s.from)} to confirm</div>` : ''}
               </div>
-              <span class="mono font-bold text-sky-400">+$${s.amount.toFixed(2)}</span>
+              <div class="flex flex-col items-end gap-1 shrink-0">
+                <span class="mono font-bold ${pending ? 'text-slate-400' : 'text-sky-400'}">${pending ? '' : '+'}$${s.amount.toFixed(2)}</span>
+                ${canConfirm ? `<span class="flex gap-1"><button type="button" class="settle-confirm-btn px-2.5 min-h-[32px] rounded-lg bg-sky-600 text-white text-[11px] font-bold">Confirm</button><button type="button" class="settle-decline-btn px-2.5 min-h-[32px] rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-semibold">Decline</button></span>` : ''}
+                ${canCancel ? `<button type="button" class="settle-decline-btn px-2.5 min-h-[32px] rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-semibold">Cancel</button>` : ''}
+              </div>
             `;
+            const confirmBtn = row.querySelector('.settle-confirm-btn');
+            if (confirmBtn) confirmBtn.addEventListener('click', () => {
+              s.status = 'confirmed';
+              this.saveState(); this.renderAll();
+              this.showToast('Payment confirmed', 'Done');
+            });
+            const declineBtn = row.querySelector('.settle-decline-btn');
+            if (declineBtn) declineBtn.addEventListener('click', () => {
+              project.settlements = project.settlements.filter(x => x.id !== s.id);
+              this.saveState(); this.renderAll();
+              this.showToast(canCancel ? 'Payment cancelled' : 'Payment declined');
+            });
             this.settlementHistoryContainer.appendChild(row);
           });
         }
+        this.clearSettlementHistoryBtn.classList.toggle('hidden', isSharedMember(project));
+        this.renderActivity();
       }
 
       openPartnerModal(partner = null) {
@@ -4251,11 +4615,20 @@
           if (this.partnerInputPaypal) this.partnerInputPaypal.value = '';
         }
         this.partnerModal.classList.remove('hidden');
+        // On a shared project only a partner can change their own payment handles, and only the owner can rename others.
+        const proj = this.getActiveProject();
+        const sharedNow = isSharedMember(proj);
+        const isMe = !partner || !sharedNow || partner.id === proj.sync.memberId;
+        const owner = !sharedNow || proj.sync.ownerId === proj.sync.memberId;
+        [this.partnerInputVenmo, this.partnerInputCashApp, this.partnerInputZelle, this.partnerInputPaypal].forEach(i => { if (i) i.disabled = sharedNow && !isMe; });
+        [this.partnerInputName, this.partnerInputColor].forEach(i => { if (i) i.disabled = sharedNow && !isMe && !owner; });
       }
 
       renderPartners() {
         this.renderSyncStatus();
         const project = this.getActiveProject();
+        this.renderProposalBanner();
+        if (this.addPartnerBtn) this.addPartnerBtn.classList.toggle('hidden', isSharedMember(project) && project.sync.ownerId !== project.sync.memberId);
         this.partnersListContainer.innerHTML = '';
 
         const colorMap = {
@@ -4270,6 +4643,8 @@
 
         project.partners.forEach(partner => {
           totalSplit += partner.split;
+          const sharedNow = isSharedMember(project);
+          const isOwnerNow = !sharedNow || project.sync.ownerId === project.sync.memberId;
           const isActive = partner.id === this.state.activeUserId;
           const badgeCls = colorMap[partner.color] || colorMap.emerald;
           const row = document.createElement('div');
@@ -4283,7 +4658,7 @@
               <div class="min-w-0">
                 <div class="flex items-center gap-2">
                   <span class="font-bold text-white truncate">${esc(partner.name)}</span>
-                  ${isActive ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">Active</span>' : ''}
+                  ${isActive ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">${sharedNow ? 'You' : 'Active'}</span>` : ''}
                 </div>
                 <span class="text-[10px] text-slate-500">${[
                   partner.venmo ? 'Venmo: @' + partner.venmo : '',
@@ -4295,13 +4670,13 @@
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
-              ${!isActive ? `<button type="button" class="set-active-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold border border-slate-700 transition">Set Active</button>` : ''}
+              ${(!isActive && !sharedNow) ? `<button type="button" class="set-active-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold border border-slate-700 transition">Set Active</button>` : ''}
               <button type="button" class="edit-partner-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold border border-slate-700 transition">Edit</button>
               <div class="flex items-center gap-1">
                 <input type="number" step="0.01" min="0" max="100" value="${esc(partner.split)}" class="partner-split-input w-14 bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1 text-center font-bold text-white mono focus:outline-none focus:border-sky-500" data-id="${esc(partner.id)}">
                 <span class="text-slate-400 font-bold">%</span>
               </div>
-              ${project.partners.length > 1 ? `
+              ${(project.partners.length > 1 && isOwnerNow) ? `
                 <button type="button" class="delete-partner-btn text-slate-500 hover:text-rose-400 px-1.5 py-1 text-xs font-semibold" data-id="${esc(partner.id)}">Remove</button>
               ` : ''}
             </div>
