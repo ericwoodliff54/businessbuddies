@@ -256,7 +256,7 @@
         <!-- Quick 2-Column Metrics -->
         <div class="grid grid-cols-2 gap-3 sm:gap-4 shrink-0">
           <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
-            <div class="text-[11px] font-medium text-slate-400">Gross Sales</div>
+            <div class="text-[11px] font-medium text-slate-400">Sales (after fees)</div>
             <div id="heroGrossSales" class="text-base sm:text-lg font-bold text-white mono mt-0.5">$0.00</div>
           </div>
           <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
@@ -5230,15 +5230,15 @@
             </div>
             <div class="flex justify-between text-slate-400">
               <span>Profit Share (${esc(stat.split)}%):</span>
-              <span class="mono text-sky-400">+$${stat.profitShare.toFixed(2)}</span>
+              <span class="mono text-sky-400">${stat.profitShare < 0 ? '-' : '+'}$${Math.abs(stat.profitShare).toFixed(2)}</span>
             </div>
             <div class="flex justify-between text-slate-300 font-semibold border-t border-slate-800 pt-1">
               <span>Total Entitled to Keep:</span>
-              <span class="mono text-white">$${stat.totalEntitled.toFixed(2)}</span>
+              <span class="mono text-white">${(stat.totalEntitled) < 0 ? '-' : ''}$${Math.abs(stat.totalEntitled).toFixed(2)}</span>
             </div>
             <div class="flex justify-between text-slate-400">
-              <span>Cash Currently in Hand:</span>
-              <span class="mono text-indigo-300">$${stat.cashInHand.toFixed(2)}</span>
+              <span>Cash in hand (sales + payments received − paid out):</span>
+              <span class="mono text-indigo-300">${(stat.cashInHand) < 0 ? '-' : ''}$${Math.abs(stat.cashInHand).toFixed(2)}</span>
             </div>
           `;
           this.elMathPartnerColumns.appendChild(col);
@@ -5750,6 +5750,7 @@
         return {
           money, cur, prev, thisMonth: month(cur), lastMonth: month(prev),
           unsold: active.reduce((a, i) => a + (i.qty || 1), 0),
+          unsoldListings: active.length,
           asking: active.reduce((a, i) => a + (i.targetPrice || 0) * (i.qty || 1), 0),
           tied: withCostActive.reduce((a, i) => a + i.cost * (i.qty || 1), 0),
           noCost: active.length - withCostActive.length,
@@ -5787,7 +5788,7 @@
           <div>
             <div class="font-semibold text-slate-300 mb-1.5">Stock on hand</div>
             <div class="grid grid-cols-2 gap-2">
-              ${cell('Unsold ' + this.tt().many.toLowerCase(), String(d.unsold), 'asking ' + m(d.asking))}
+              ${cell('Unsold ' + this.tt().many.toLowerCase(), String(d.unsold), (d.unsoldListings !== d.unsold ? d.unsoldListings + ' listings · ' : '') + 'asking ' + m(d.asking))}
               ${cell('Cash tied up', m(d.tied), d.noCost ? d.noCost + ' item' + (d.noCost === 1 ? '' : 's') + ' without a cost' : 'at what you paid')}
             </div>
             <button id="agingInsightBtn" type="button" class="mt-2 w-full text-left p-2.5 rounded-xl border ${d.old30 ? 'border-amber-500/40 bg-amber-500/10 text-amber-200' : 'border-slate-800 bg-slate-950 text-slate-400'} min-h-[44px]" ${d.old30 ? '' : 'disabled'}>
@@ -5864,15 +5865,15 @@
               </div>
               <div class="flex justify-between text-slate-400">
                 <span>Net Profit Share (${esc(stat.split)}%):</span>
-                <span class="mono text-sky-400">+$${stat.profitShare.toFixed(2)}</span>
+                <span class="mono text-sky-400">${stat.profitShare < 0 ? '-' : '+'}$${Math.abs(stat.profitShare).toFixed(2)}</span>
               </div>
               <div class="flex justify-between text-slate-300 font-bold border-t border-slate-800/80 pt-1">
                 <span>Total Amount Entitled:</span>
-                <span class="mono text-white">$${stat.totalEntitled.toFixed(2)}</span>
+                <span class="mono text-white">${(stat.totalEntitled) < 0 ? '-' : ''}$${Math.abs(stat.totalEntitled).toFixed(2)}</span>
               </div>
               <div class="flex justify-between text-slate-400">
-                <span>Total Cash Currently in Hand:</span>
-                <span class="mono text-indigo-300">$${stat.cashInHand.toFixed(2)}</span>
+                <span>Cash in hand (sales + payments received − paid out):</span>
+                <span class="mono text-indigo-300">${(stat.cashInHand) < 0 ? '-' : ''}$${Math.abs(stat.cashInHand).toFixed(2)}</span>
               </div>
             </div>
           `;
