@@ -306,7 +306,7 @@
             <!-- Dynamically populated via JS -->
           </div>
           <div class="text-[11px] text-slate-400 bg-slate-900/60 p-2 rounded-lg border border-slate-800/80 leading-relaxed">
-            <strong>Waterfall Rule:</strong> Out-of-pocket expenses (like U-Hauls & unit bids) are fully reimbursed to whoever paid them <em>before</em> the remaining profit pot is divided according to your split percentage.
+            <strong>How it's split:</strong> Money someone paid out of pocket (U-Hauls, unit bids) is counted back to that person first. What's left after expenses is the profit (or loss), which is divided by your split percentages. Nothing is paid automatically; Settle Up shows who should pay whom.
           </div>
         </div>
       </div>
@@ -415,7 +415,7 @@
       <div class="flex items-center justify-between gap-3">
         <div>
           <h2 class="text-sm font-bold text-white">Project Invoices & Receipts</h2>
-          <p class="text-xs text-slate-400">Track out-of-pocket costs to reimburse partners before profit splits.</p>
+          <p class="text-xs text-slate-400">Track out-of-pocket costs. Whoever paid gets it counted back before profit is split.</p>
         </div>
         <button id="openAddExpenseModalBtn" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition shrink-0">
           <svg class="w-4 h-4 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path></svg>
@@ -3163,7 +3163,7 @@
         rows.push([]);
 
         rows.push(['PARTNER WATERFALL SUMMARY']);
-        rows.push(['Partner', 'Split %', 'Expenses Reimbursed', 'Profit Share', 'Total Entitled', 'Cash Collected', 'Net Balance (+Owes / -Owed)']);
+        rows.push(['Partner', 'Split %', 'Expenses Fronted', 'Profit Share', 'Net Entitlement', 'Cash Collected', 'Net Balance (+Owes / -Owed)']);
         math.partnerStats.forEach(s => {
           rows.push([s.name, s.split + '%', s.expensesPaid.toFixed(2), s.profitShare.toFixed(2), s.totalEntitled.toFixed(2), s.cashInHand.toFixed(2), s.netBalance.toFixed(2)]);
         });
@@ -5266,7 +5266,7 @@
               ${netBadge}
             </div>
             <div class="flex justify-between text-slate-400">
-              <span>Expenses Reimbursed:</span>
+              <span>Fronted for expenses:</span>
               <span class="mono text-slate-200">+$${stat.expensesPaid.toFixed(2)}</span>
             </div>
             <div class="flex justify-between text-slate-400">
@@ -5274,7 +5274,7 @@
               <span class="mono text-sky-400">${stat.profitShare < 0 ? '-' : '+'}$${Math.abs(stat.profitShare).toFixed(2)}</span>
             </div>
             <div class="flex justify-between text-slate-300 font-semibold border-t border-slate-800 pt-1">
-              <span>Total Entitled to Keep:</span>
+              <span>Net entitlement (fronted + profit):</span>
               <span class="mono text-white">${(stat.totalEntitled) < 0 ? '-' : ''}$${Math.abs(stat.totalEntitled).toFixed(2)}</span>
             </div>
             <div class="flex justify-between text-slate-400">
