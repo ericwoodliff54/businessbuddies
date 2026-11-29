@@ -238,6 +238,15 @@
     body.light-mode .bg-emerald-600.text-white, body.light-mode .bg-rose-600.text-white,
     body.light-mode .bg-slate-700.text-white { color:#fff !important; }
     body.light-mode #selectModeBtn.bg-sky-600, body.light-mode #selectModeBtn.bg-sky-600 span, body.light-mode #selectModeBtn.bg-sky-600 svg { color:#fff !important; }
+  
+    /* Light mode: translucent dark panels left over in the profit card, paywall and sheets */
+    body.light-mode .bg-slate-950\/50, body.light-mode .bg-slate-950\/70 { background-color:#f1f5f9 !important; }
+    body.light-mode .bg-slate-950\/85, body.light-mode .bg-slate-950\/95, body.light-mode .bg-slate-900\/95 { background-color:#f8fafc !important; }
+    body.light-mode #heroDetails .bg-slate-950\/50 { border:1px solid #e2e8f0; }
+    body.light-mode #heroDetails .text-slate-400 { color:#64748b !important; }
+    body.light-mode #proOpenNote { color:#92400e !important; background:#fffbeb !important; border-color:#fcd34d !important; }
+      body.light-mode .bb-action svg { color:#fff !important; }
+    body.light-mode .bg-slate-700\/60 { background-color:#e2e8f0 !important; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-sky-500 selection:text-slate-950 pb-28">
@@ -273,11 +282,14 @@
         <span id="currentProjectName" class="text-lg font-extrabold tracking-tight text-white group-hover:text-sky-400 truncate">Unit #402 - Main St Storage</span>
         <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M19 9l-7 7-7-7"></path></svg>
       </button>
-      <button id="tierPillBtn" type="button" class="px-2.5 min-h-[32px] rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px] font-bold transition shrink-0">Free</button>
-      <!-- Active user = small avatar (tap to switch) -->
-      <div id="profileSwitchBtn" role="img" aria-label="Signed in user" class="w-10 h-10 rounded-full bg-sky-500/20 text-sky-200 border border-sky-400/60 flex items-center justify-center shrink-0 ">
-        <span id="activeUserAvatar" class="text-sm font-bold">J</span>
-        <span id="activeUserName" class="sr-only">Jordan</span>
+      <button id="openAskBtn" type="button" class="bb-action shrink-0 flex items-center gap-1.5 px-3.5 min-h-[40px] rounded-full bg-gradient-to-r from-sky-500 to-teal-500 hover:from-sky-400 hover:to-teal-400 text-white font-extrabold text-sm shadow-lg shadow-sky-500/25 transition active:scale-95" aria-label="Ask AI about this project">
+        <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zM19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9L19 14z"/></svg>
+        <span>Ask AI</span>
+      </button>
+      <!-- Plan pill and user badge now live in Settings; kept hidden so older code paths still find them -->
+      <div class="hidden" aria-hidden="true">
+        <button id="tierPillBtn" type="button" tabindex="-1">Free</button>
+        <div id="profileSwitchBtn"><span id="activeUserAvatar">J</span><span id="activeUserName">Jordan</span></div>
       </div>
       <button id="openProjectModalBtn" class="w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 flex items-center justify-center shrink-0 transition" title="Projects &amp; Settings" aria-label="Projects and settings">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
@@ -491,10 +503,6 @@
 
     <!-- ==================== TAB 3: SETTLEMENT LEDGER ==================== -->
     <section id="panelLedger" class="hidden space-y-4">
-      <button id="openAskBtn" type="button" class="w-full flex items-center justify-center gap-2 min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm transition">
-        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>
-        Ask AI about this project
-      </button>
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -1060,6 +1068,14 @@
             <div id="profileSummaryHandles" class="text-[11px] text-slate-400 truncate">No payment handles yet</div>
           </div>
           <button type="button" id="editProfileBtn" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800 text-white shrink-0">Edit</button>
+        </div>
+        <label class="block text-xs font-semibold text-slate-300 pt-2">My Plan</label>
+        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div id="planRowTitle" class="font-bold text-white truncate">Free trial</div>
+            <div id="planRowSub" class="text-[11px] text-slate-400 truncate"></div>
+          </div>
+          <button type="button" id="planRowBtn" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-slate-700 bg-slate-800 text-white shrink-0">View plans</button>
         </div>
         <label class="block text-xs font-semibold text-slate-300 pt-2">App Preferences</label>
 
@@ -1688,6 +1704,7 @@
         this.renderTierPill();
         this.installReadOnlyGuards();
         this.startSession();
+        this.maybeShowOpenPaywall();
         try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} // ask the browser not to clear this app's data
       }
 
@@ -3022,7 +3039,8 @@
         }
 
         if (this.tierPillBtn) this.tierPillBtn.addEventListener('click', () => this.openProModal());
-        if (this.closeProModalBtn) this.closeProModalBtn.addEventListener('click', () => this.proModal.classList.add('hidden'));
+        { const pb = document.getElementById('planRowBtn'); if (pb) pb.addEventListener('click', () => { this.projectModal.classList.add('hidden'); this.openProModal(); }); }
+        if (this.closeProModalBtn) this.closeProModalBtn.addEventListener('click', () => { this.proModal.classList.add('hidden'); const n = document.getElementById('proOpenNote'); if (n) n.classList.add('hidden'); });
         if (this.startTrialBtn) {
           this.startTrialBtn.addEventListener('click', () => {
             this.showToast('Subscriptions open once the store version is live (billing runs through RevenueCat).');
@@ -5406,6 +5424,12 @@
           this.tierPillBtn.textContent = 'Trial ended';
           this.tierPillBtn.className = 'px-2.5 py-1 rounded-full bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-[11px] font-bold transition shrink-0';
         }
+        { const t = document.getElementById('planRowTitle'), sub = document.getElementById('planRowSub'), pb = document.getElementById('planRowBtn');
+          if (t) {
+            if (status === 'pro') { t.textContent = 'Pro active'; sub.textContent = 'Thanks for supporting Business Buddies'; pb.textContent = 'Manage'; }
+            else if (status === 'trial') { t.textContent = `Free trial: ${trialDaysLeft} day${trialDaysLeft === 1 ? '' : 's'} left`; sub.textContent = 'Everything is unlocked during the trial'; pb.textContent = 'View plans'; }
+            else { t.textContent = 'Trial ended'; sub.textContent = 'View and export only until you subscribe'; pb.textContent = 'Subscribe'; }
+          } }
         const sid = document.getElementById('supportIdLabel');
         if (sid) { const e = this.getEntitlement(); sid.textContent = e && e.installId ? 'Support ID: ' + e.installId : ''; }
         if (this.proPlanLabel) {
@@ -5413,7 +5437,30 @@
         }
       }
 
+      // Paywall on app open: every open once the trial has ended, a daily reminder in the last 3 days, nothing before that.
+      maybeShowOpenPaywall() {
+        const { status, trialDaysLeft } = this.getTierState();
+        if (status === 'pro') return;
+        let note = '';
+        if (status === 'expired') note = 'Your free trial has ended. Your data is safe and you can still view and export everything.';
+        else if (trialDaysLeft <= 3) {
+          const day = new Date().toISOString().slice(0, 10);
+          let seen = ''; try { seen = localStorage.getItem('businessbuddies_paywall_day') || ''; } catch (e) {}
+          if (seen === day) return;
+          try { localStorage.setItem('businessbuddies_paywall_day', day); } catch (e) {}
+          note = trialDaysLeft <= 1 ? 'Your free trial ends today.' : `Your free trial ends in ${trialDaysLeft} days.`;
+        } else return;
+        setTimeout(() => {
+          if (!this.getProfile()) return; // first-run profile setup comes first
+          const busy = ['profileModal', 'itemModal', 'expenseModal', 'markSoldModal'].some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
+          if (busy) return;
+          const n = document.getElementById('proOpenNote'); if (n) { n.textContent = note; n.classList.remove('hidden'); }
+          this.openProModal();
+        }, 2600);
+      }
+
       openProModal(reason = '') {
+        if (reason) { const n = document.getElementById('proOpenNote'); if (n) n.classList.add('hidden'); }
         this.renderTierPill();
         if (reason) this.showToast(reason);
         if (this.proModal) this.proModal.classList.remove('hidden');
@@ -6629,6 +6676,7 @@
         <button type="button" id="closeProModalBtn" class="text-slate-400 hover:text-white text-lg leading-none px-1">Close</button>
       </div>
 
+      <div id="proOpenNote" class="hidden text-xs font-semibold text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-center"></div>
       <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2 text-xs text-slate-300">
         <div class="flex items-center gap-2"><span class="text-sky-400">Done</span> <span><strong>Partner Sync</strong> with logged changes and two-sided payment confirmation</span></div>
         <div class="flex items-center gap-2"><span class="text-sky-400">Done</span> <span><strong>AI scans for receipts, items and hauls</strong> (up to 300 a month)</span></div>
@@ -6642,7 +6690,7 @@
       </div>
 
       <div class="space-y-2">
-        <button type="button" id="startTrialBtn" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-500 hover:from-sky-400 hover:to-blue-400 text-white font-extrabold text-xs transition shadow-lg">
+        <button type="button" id="startTrialBtn" class="bb-action w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-500 hover:from-sky-400 hover:to-blue-400 text-white font-extrabold text-xs transition shadow-lg">
           Subscribe: $3.99/mo or $35.99/yr (save 25%)
         </button>
         <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
