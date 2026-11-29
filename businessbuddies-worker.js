@@ -663,6 +663,18 @@ function reviewPush(room, next, author) {
     const ref = 'item:' + id;
     const was = prevI.get(id);
     if (!was) {
+      // Selling part of a lot splits off a new sold record that keeps the original's adder.
+      const orig = it.splitFrom ? prevI.get(String(it.splitFrom)) : null;
+      if (orig) {
+        const left = nextI.get(String(it.splitFrom));
+        const oq = Math.max(1, Math.floor(Number(orig.qty)) || 1), nq = Math.max(1, Math.floor(Number(it.qty)) || 1);
+        if (it.addedBy !== orig.addedBy || it.status !== 'sold' || !left || nq + (Math.max(1, Math.floor(Number(left.qty)) || 1)) !== oq || !same(it.cost ?? null, orig.cost ?? null)) {
+          fail(`Selling part of "${clip(it.title, 30)}" must split the quantity cleanly.`, ref);
+        }
+        if (it.soldBy !== author || it.collectedBy !== author) fail(`New sold item "${clip(it.title, 30)}" must be sold and collected by you.`, ref);
+        logs.push(`${me} sold ${nq} of ${oq} "${clip(it.title)}" for ${money(it.soldPrice)}.`);
+        continue;
+      }
       if (it.addedBy !== author) fail(`You can only add items under your own name ("${clip(it.title, 30)}").`, ref);
       if (it.status === 'sold' && (it.soldBy !== author || it.collectedBy !== author)) fail(`New sold item "${clip(it.title, 30)}" must be sold and collected by you.`, ref);
       logs.push(`${me} added "${clip(it.title)}" at ${money(it.targetPrice)}.`);
