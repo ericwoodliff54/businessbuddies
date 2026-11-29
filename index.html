@@ -225,6 +225,19 @@
     body.light-mode .bb-sheet-ico { background:#e0f2fe; color:#075985; }
     body.light-mode .bb-bar { background:#e2e8f0; }
     body.light-mode #actionSheetPanel { background:#f8fafc; }
+  
+    /* Multi-select: check circles + action bar (readable in both themes) */
+    .bb-seldot-off { background: rgba(15,23,42,.85); border-color:#64748b; color: transparent; }
+    .bb-seldot-on { background:#0ea5e9; border-color:#7dd3fc; color:#fff; }
+    body.light-mode .bb-seldot-off { background:#fff !important; border-color:#94a3b8 !important; color: transparent !important; }
+    body.light-mode .bb-seldot-on { background:#0ea5e9 !important; border-color:#0284c7 !important; color:#fff !important; }
+    body.light-mode #selectBar > div > div { background:#fff !important; border-color:#cbd5e1 !important; box-shadow:0 10px 30px rgba(15,23,42,.18) !important; }
+    body.light-mode #selectBar #selectCount { color:#0f172a !important; }
+    body.light-mode #selectBar #selectAllBtn { color:#0369a1 !important; }
+    body.light-mode #selectBar button.text-white,
+    body.light-mode .bg-emerald-600.text-white, body.light-mode .bg-rose-600.text-white,
+    body.light-mode .bg-slate-700.text-white { color:#fff !important; }
+    body.light-mode #selectModeBtn.bg-sky-600, body.light-mode #selectModeBtn.bg-sky-600 span, body.light-mode #selectModeBtn.bg-sky-600 svg { color:#fff !important; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-sky-500 selection:text-slate-950 pb-28">
@@ -5790,7 +5803,7 @@
             card.classList.add('relative', 'cursor-pointer');
             if (picked) card.classList.add('ring-2', 'ring-sky-400');
             const dot = document.createElement('span');
-            dot.className = 'absolute top-1.5 left-1.5 w-6 h-6 rounded-full flex items-center justify-center border-2 z-10 ' + (picked ? 'bg-sky-500 border-sky-400 text-white' : 'bg-slate-900/80 border-slate-500 text-transparent');
+            dot.className = 'absolute top-1.5 left-1.5 w-6 h-6 rounded-full flex items-center justify-center border-2 z-10 shadow ' + (picked ? 'bb-seldot bb-seldot-on' : 'bb-seldot bb-seldot-off');
             dot.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
             card.appendChild(dot);
           }
@@ -5826,7 +5839,7 @@
         this.selectMode = !!on;
         this.selectedIds = new Set(on && firstId ? [firstId] : []);
         const btn = document.getElementById('selectModeBtn');
-        if (btn) { btn.setAttribute('aria-pressed', String(!!on)); btn.classList.toggle('bg-sky-600', !!on); btn.classList.toggle('border-sky-500', !!on); btn.classList.toggle('text-white', !!on); }
+        if (btn) { btn.setAttribute('aria-pressed', String(!!on)); btn.classList.toggle('bg-slate-900', !on); btn.classList.toggle('bg-sky-600', !!on); btn.classList.toggle('border-sky-500', !!on); btn.classList.toggle('text-white', !!on); }
         const lab = document.getElementById('selectModeLabel'); if (lab) lab.textContent = on ? 'Done' : 'Select';
         this.expandedItemId = null;
         this.renderInventory();
