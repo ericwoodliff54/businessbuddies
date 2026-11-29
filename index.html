@@ -445,27 +445,22 @@
       <div class="bg-slate-900 rounded-2xl border border-slate-800 p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-sm font-bold text-white">Partnership Financial Breakdown</h2>
-            <p class="text-xs text-slate-400">Complete transparent view of who paid for what and who collected cash.</p>
+            <h2 class="text-lg font-bold text-white">Ledger</h2>
+            <p class="text-sm text-slate-400">Who paid, who collected, who owes whom.</p>
           </div>
           <div class="flex items-center gap-2">
-            <button id="shareSummaryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">
+            <button id="shareSummaryBtn" type="button" class="px-4 min-h-[44px] rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-semibold transition">
               Share Summary
             </button>
-            <button id="exportCsvBtn" type="button" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-semibold transition">
+            <button id="exportCsvBtn" type="button" class="px-4 min-h-[44px] rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-sm font-semibold transition">
               Export CSV
             </button>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="aiLogOpenBtn" type="button" class="hidden px-3 min-h-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-bold">AI test log</button>
-          <button id="backupAllBtn" type="button" class="px-3 min-h-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">Back up everything</button>
-          <button id="restoreBackupBtn" type="button" class="px-3 min-h-[36px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">Restore a backup</button>
-          <input type="file" id="restoreBackupInput" accept=".json,application/json" class="hidden">
-          <span class="text-[10px] text-slate-500">Saves every project and photo on this phone to one file.</span>
-        </div>
 
+        <div id="ledgerSummary" class="space-y-3"></div>
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 pt-1">Each partner</h3>
         <div id="ledgerPartnerCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <!-- Dynamically populated -->
         </div>
@@ -473,14 +468,24 @@
         <!-- Insights -->
         <div id="insightsCard" class="bg-slate-900 rounded-2xl border border-slate-800 p-4 space-y-4">
           <div class="flex items-center justify-between gap-2">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Insights</h3>
-            <button id="shareRecapBtn" type="button" class="px-3 min-h-[36px] rounded-lg border border-slate-700 bg-slate-800 text-slate-200 text-[11px] font-bold">Share monthly recap</button>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Insights</h3>
+            <button id="shareRecapBtn" type="button" class="px-3 min-h-[36px] rounded-lg border border-slate-700 bg-slate-800 text-slate-200 text-[13px] font-bold">Share monthly recap</button>
           </div>
-          <div id="insightsBody" class="space-y-4 text-xs"></div>
+          <div id="insightsBody" class="space-y-4 text-sm"></div>
         </div>
 
+        <details class="pt-2 border-t border-slate-800"><summary class="text-sm font-semibold text-slate-300 min-h-[44px] flex items-center cursor-pointer">Backup &amp; tools</summary>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="aiLogOpenBtn" type="button" class="hidden px-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-bold">AI test log</button>
+          <button id="backupAllBtn" type="button" class="px-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-semibold transition">Back up everything</button>
+          <button id="restoreBackupBtn" type="button" class="px-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-semibold transition">Restore a backup</button>
+          <input type="file" id="restoreBackupInput" accept=".json,application/json" class="hidden">
+          <span class="text-xs text-slate-500">Saves every project and photo on this phone to one file.</span>
+        </div>
+        </details>
+
         <!-- Record-Keeping & Legal Disclaimer -->
-        <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+        <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-400 leading-relaxed">
           <strong class="text-slate-300">Record-Keeping Notice:</strong> BusinessBuddies is a personal cost-splitting and inventory calculator operated by Twin Ravens Digital LLC. It does not process payments, hold funds, or provide tax, legal, or accounting advice. Always verify AI receipt scans against original receipts.
           <a href="https://twinravensdigital.com/businessbuddies-privacy.html" target="_blank" rel="noopener" class="text-sky-400 underline ml-1">Privacy Policy</a>
         </div>
@@ -488,18 +493,18 @@
         <!-- Historical Settlement Log -->
         <div class="pt-2 border-t border-slate-800">
           <div class="flex items-center justify-between mb-2">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Settlement Activity History</h3>
-            <button id="clearSettlementHistoryBtn" class="hidden text-[11px] text-slate-500 hover:text-slate-300">Clear History</button>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Settlement Activity History</h3>
+            <button id="clearSettlementHistoryBtn" class="hidden text-[13px] text-slate-500 hover:text-slate-300">Clear History</button>
           </div>
-          <div id="settlementHistoryContainer" class="space-y-2 text-xs">
+          <div id="settlementHistoryContainer" class="space-y-2 text-sm">
             <!-- Populated via JS -->
           </div>
         </div>
 
         <!-- Shared-project activity feed -->
         <div id="activityCard" class="hidden pt-2 border-t border-slate-800">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Who Did What</h3>
-          <div id="activityLogContainer" class="space-y-1.5 text-xs"></div>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-2">Who Did What</h3>
+          <div id="activityLogContainer" class="space-y-1.5 text-sm"></div>
         </div>
       </div>
     </section>
@@ -5767,7 +5772,7 @@
         const d = this.computeInsights(project);
         const m = d.money;
         const delta = d.thisMonth.net - d.lastMonth.net;
-        const cell = (label, value, sub, cls) => `<div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800"><div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">${label}</div><div class="text-base font-extrabold mono ${cls || 'text-white'}">${value}</div>${sub ? `<div class="text-[10px] text-slate-400 mt-0.5">${sub}</div>` : ''}</div>`;
+        const cell = (label, value, sub, cls) => `<div class="p-3 rounded-xl bg-slate-950 border border-slate-800"><div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">${label}</div><div class="text-base font-extrabold mono ${cls || 'text-white'}">${value}</div>${sub ? `<div class="text-xs text-slate-400 mt-0.5">${sub}</div>` : ''}</div>`;
         const monthName = new Date().toLocaleString('en-US', { month: 'long' });
         const partnerRows = d.partners.map((p) => `<tr class="border-t border-slate-800">
             <td class="py-1.5 pr-2 font-semibold text-slate-200">${esc(p.name)}</td>
@@ -5778,7 +5783,7 @@
         el.innerHTML = `
           <div>
             <div class="flex items-center justify-between mb-1.5"><span class="font-semibold text-slate-300">${monthName}</span>
-              <span class="text-[11px] ${delta >= 0 ? 'text-sky-400' : 'text-rose-400'} mono">${delta >= 0 ? '+' : '-'}$${Math.abs(delta).toFixed(2)} vs last month</span></div>
+              <span class="text-[13px] ${delta >= 0 ? 'text-sky-400' : 'text-rose-400'} mono">${delta >= 0 ? '+' : '-'}$${Math.abs(delta).toFixed(2)} vs last month</span></div>
             <div class="grid grid-cols-3 gap-2">
               ${cell('Sales', m(d.thisMonth.sales), 'after fees')}
               ${cell('Expenses', m(d.thisMonth.spend))}
@@ -5804,10 +5809,10 @@
           </div>
           <div>
             <div class="font-semibold text-slate-300 mb-1.5">By partner <span class="text-slate-500 font-normal">(items they added)</span></div>
-            <div class="overflow-x-auto"><table class="w-full text-[11px] text-slate-300">
+            <div class="overflow-x-auto"><table class="w-full text-[13px] text-slate-300">
               <thead><tr class="text-slate-500 text-left"><th class="pb-1 font-semibold">Partner</th><th class="pb-1 px-1 text-right font-semibold">Added</th><th class="pb-1 px-1 text-right font-semibold">Sold</th><th class="pb-1 px-1 text-right font-semibold">Avg days</th><th class="pb-1 pl-1 text-right font-semibold">Profit</th></tr></thead>
               <tbody>${partnerRows}</tbody></table></div>
-            <p class="text-[10px] text-slate-500 mt-1.5">Profit counts sold items that have a cost entered.</p>
+            <p class="text-xs text-slate-500 mt-1.5">Profit counts sold items that have a cost entered.</p>
           </div>`;
         const aging = document.getElementById('agingInsightBtn');
         if (aging && d.old30) aging.addEventListener('click', () => {
@@ -5837,45 +5842,47 @@
         const project = this.getActiveProject();
         const math = this.calculateSettlement(project);
 
+        const sumEl = document.getElementById('ledgerSummary');
+        if (sumEl) {
+          const sm0 = (n) => (n < 0 ? '-' : '') + '$' + Math.abs(n).toFixed(2);
+          const big = (label, val, cls) => `<div class="p-3 rounded-2xl bg-slate-950 border border-slate-800"><div class="text-xs text-slate-400 font-semibold">${label}</div><div class="text-xl font-bold mono mt-1 ${cls}">${val}</div></div>`;
+          const pays = math.transfers.length
+            ? math.transfers.map(t => `<div class="flex items-center justify-between gap-3 py-2.5"><span class="text-base text-white"><b>${esc(t.from.name)}</b> <span class="text-slate-400">pays</span> <b>${esc(t.to.name)}</b></span><span class="mono text-lg font-bold text-sky-300">$${t.amount.toFixed(2)}</span></div>`).join('')
+            : '<div class="py-2.5 text-base text-slate-300">Everyone is squared up.</div>';
+          sumEl.innerHTML = `
+            <div class="grid grid-cols-3 gap-2">
+              ${big('Sales (after fees)', sm0(math.grossSales), 'text-white')}
+              ${big('Expenses', sm0(math.totalExpenses), 'text-white')}
+              ${big(math.netProfit < 0 ? 'Loss' : 'Profit', sm0(math.netProfit), math.netProfit < 0 ? 'text-rose-300' : 'text-emerald-300')}
+            </div>
+            <div class="rounded-2xl bg-slate-950 border border-slate-800 px-4 py-2"><div class="text-xs text-slate-400 font-semibold pt-1">To settle up</div><div class="divide-y divide-slate-800/80">${pays}</div></div>`;
+        }
         this.renderInsights(project);
         this.ledgerPartnerCards.innerHTML = '';
         math.partnerStats.forEach(stat => {
           const card = document.createElement('div');
-          card.className = 'bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2';
+          card.className = 'bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2';
 
           const netBadge = stat.netBalance > 0
-            ? `<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-bold">OWES $${stat.netBalance.toFixed(2)}</span>`
+            ? `<span class="px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 text-sm font-bold">OWES $${stat.netBalance.toFixed(2)}</span>`
             : stat.netBalance < 0
-              ? `<span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[10px] font-bold">OWED $${Math.abs(stat.netBalance).toFixed(2)}</span>`
-              : `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold">SQUARED UP</span>`;
+              ? `<span class="px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 text-sm font-bold">OWED $${Math.abs(stat.netBalance).toFixed(2)}</span>`
+              : `<span class="px-3 py-1 rounded-full bg-slate-800 text-slate-300 text-sm font-bold">SQUARED UP</span>`;
 
+          const sm = (n) => (n < 0 ? '-' : '') + '$' + Math.abs(n).toFixed(2);
+          const lr = (label, val, cls = 'text-slate-100') => `<div class="flex items-center justify-between gap-3 py-2"><span class="text-slate-400">${label}</span><span class="mono font-semibold ${cls}">${val}</span></div>`;
           card.innerHTML = `
-            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-              <span class="font-bold text-white text-xs">${esc(stat.name)}</span>
+            <div class="flex items-center justify-between gap-2 pb-2">
+              <span class="font-bold text-white text-base truncate">${esc(stat.name)} <span class="text-slate-500 font-semibold text-sm">${esc(stat.split)}%</span></span>
               ${netBadge}
             </div>
-            <div class="space-y-1 text-[11px]">
-              <div class="flex justify-between text-slate-400">
-                <span>Agreed Profit Split:</span>
-                <span class="text-white font-semibold">${esc(stat.split)}%</span>
-              </div>
-              <div class="flex justify-between text-slate-400">
-                <span>Expenses Fronted (Reimbursed):</span>
-                <span class="mono text-slate-200">+$${stat.expensesPaid.toFixed(2)}</span>
-              </div>
-              <div class="flex justify-between text-slate-400">
-                <span>Net Profit Share (${esc(stat.split)}%):</span>
-                <span class="mono text-sky-400">${stat.profitShare < 0 ? '-' : '+'}$${Math.abs(stat.profitShare).toFixed(2)}</span>
-              </div>
-              <div class="flex justify-between text-slate-300 font-bold border-t border-slate-800/80 pt-1">
-                <span>Total Amount Entitled:</span>
-                <span class="mono text-white">${(stat.totalEntitled) < 0 ? '-' : ''}$${Math.abs(stat.totalEntitled).toFixed(2)}</span>
-              </div>
-              <div class="flex justify-between text-slate-400">
-                <span>Cash in hand (sales + payments received − paid out):</span>
-                <span class="mono text-indigo-300">${(stat.cashInHand) < 0 ? '-' : ''}$${Math.abs(stat.cashInHand).toFixed(2)}</span>
-              </div>
+            <div class="text-sm divide-y divide-slate-800/80 border-t border-slate-800/80">
+              ${lr('Fronted for expenses', '+' + sm(stat.expensesPaid))}
+              ${lr('Share of profit' + (stat.profitShare < 0 ? ' (loss)' : ''), (stat.profitShare < 0 ? '' : '+') + sm(stat.profitShare), stat.profitShare < 0 ? 'text-rose-300' : 'text-sky-300')}
+              ${lr('Net entitlement (fronted + profit)', sm(stat.totalEntitled), 'text-white')}
+              ${lr('Cash in hand', sm(stat.cashInHand), 'text-indigo-300')}
             </div>
+            <p class="text-xs text-slate-500">Cash in hand = sales collected + payments received − payments sent.</p>
           `;
           this.ledgerPartnerCards.appendChild(card);
         });
@@ -5896,13 +5903,13 @@
             row.innerHTML = `
               <div class="min-w-0">
                 <span class="font-bold text-slate-200">${esc(s.from)}</span> transferred to <span class="font-bold text-sky-300">${esc(s.to)}</span>
-                <div class="text-[10px] text-slate-500 mt-0.5">${esc(s.date)} • ${esc(s.notes || 'Settlement')}</div>
-                ${pending ? `<div class="text-[10px] font-semibold text-amber-300 mt-0.5">Waiting for ${esc(s.createdBy === s.fromId ? s.to : s.from)} to confirm</div>` : ''}
+                <div class="text-xs text-slate-500 mt-0.5">${esc(s.date)} • ${esc(s.notes || 'Settlement')}</div>
+                ${pending ? `<div class="text-xs font-semibold text-amber-300 mt-0.5">Waiting for ${esc(s.createdBy === s.fromId ? s.to : s.from)} to confirm</div>` : ''}
               </div>
               <div class="flex flex-col items-end gap-1 shrink-0">
                 <span class="mono font-bold ${pending ? 'text-slate-400' : 'text-sky-400'}">${pending ? '' : '+'}$${s.amount.toFixed(2)}</span>
-                ${canConfirm ? `<span class="flex gap-1"><button type="button" class="settle-confirm-btn px-2.5 min-h-[32px] rounded-lg bg-sky-600 text-white text-[11px] font-bold">Confirm</button><button type="button" class="settle-decline-btn px-2.5 min-h-[32px] rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-semibold">Decline</button></span>` : ''}
-                ${canCancel ? `<button type="button" class="settle-decline-btn px-2.5 min-h-[32px] rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-semibold">Cancel</button>` : ''}
+                ${canConfirm ? `<span class="flex gap-1"><button type="button" class="settle-confirm-btn px-2.5 min-h-[32px] rounded-lg bg-sky-600 text-white text-[13px] font-bold">Confirm</button><button type="button" class="settle-decline-btn px-2.5 min-h-[32px] rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-[13px] font-semibold">Decline</button></span>` : ''}
+                ${canCancel ? `<button type="button" class="settle-decline-btn px-2.5 min-h-[32px] rounded-lg bg-slate-800 text-slate-200 border border-slate-700 text-[13px] font-semibold">Cancel</button>` : ''}
               </div>
             `;
             const confirmBtn = row.querySelector('.settle-confirm-btn');
