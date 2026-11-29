@@ -2408,7 +2408,7 @@
               // Only the AI Scan button spends a scan. Take Photo just attaches the picture.
               if (withAi) {
                 if (!this.getWorkerUrl()) this.showToast('Set your Cloudflare Worker URL in the Partners tab to use AI scans');
-                else this.identifyItemWithAI(true);
+                else this.identifyItemWithAI(false);
               }
             } catch (err) {
               this.showToast('Could not process photo');
@@ -4401,8 +4401,9 @@
             const opts = Array.from(this.itemInputPlatform.options).map(o => o.value);
             if (opts.includes(it.platform)) this.itemInputPlatform.value = it.platform;
           }
-          if (it.conditionNotes && !titleOnly) this.itemInputNotes.value = it.conditionNotes;
-          if (it.listingDescription) document.getElementById('itemListingText').value = it.listingDescription;
+          // A scan the person asked for replaces the earlier scan's details, so nothing from the last item is left behind.
+          if (!titleOnly && (it.conditionNotes || !auto)) this.itemInputNotes.value = it.conditionNotes || '';
+          if (it.listingDescription || !auto) document.getElementById('itemListingText').value = it.listingDescription || '';
           this.renderPriceHelper(it);
           this.updateCompsLink();
           if (status) status.textContent = titleOnly ? 'Price is a guess from the product name. Check it over.' : 'Filled in. Check it over.';
