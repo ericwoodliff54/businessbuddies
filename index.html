@@ -422,6 +422,12 @@
           <span>Log Expense</span>
         </button>
       </div>
+      <label for="expScanInput" id="expScanLabel" class="w-full flex items-center justify-center gap-2 min-h-[52px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-base cursor-pointer transition">
+        <svg class="w-6 h-6 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+        <span>Scan receipt or invoice</span>
+      </label>
+      <input type="file" id="expScanInput" accept="image/*" capture="environment" class="hidden">
+      <p class="text-sm text-slate-400 -mt-1">Snap a photo and the AI fills in the expense. You review it before saving. Uses 1 AI scan.</p>
 
       <!-- Expense List -->
       <div id="expensesContainer" class="space-y-2.5">
@@ -1603,7 +1609,7 @@
       // After the trial, anything that adds or changes records opens the paywall. Viewing, exporting and deleting stay open.
       installReadOnlyGuards() {
         const blockSel = ['#openAddItemModalBtn', '#openAddExpenseModalBtn', '#settleUpActionBtn', '#addPartnerBtn', '#createSoloProjectBtn', '#createNewProjectBtn',
-          'label[for="batchHaulPhotoInput"]', '.mark-sold-btn', '.mark-unsold-btn', '.edit-item-btn', '.edit-exp-btn', '.edit-partner-btn',
+          'label[for="batchHaulPhotoInput"]', 'label[for="expScanInput"]', '.mark-sold-btn', '.mark-unsold-btn', '.edit-item-btn', '.edit-exp-btn', '.edit-partner-btn',
           '#createSyncRoomBtn', '#scanJoinSyncBtn', '#manualJoinSyncBtn', '#aiScanReceiptBtn', '#aiIdentifyItemBtn', '.quick-photo-btn'].join(',');
         document.addEventListener('click', (e) => {
           const hit = e.target && e.target.closest && e.target.closest(blockSel);
@@ -2578,6 +2584,22 @@
           this.openEditExpenseModal(null);
         };
         this.openAddExpenseModalBtn.addEventListener('click', openExpenseModal);
+        { const scanIn = document.getElementById('expScanInput');
+          if (scanIn) scanIn.addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            if (!this.requireActive('use AI scans')) return;
+            if (!this.getWorkerUrl()) { this.showToast('Set your Cloudflare Worker URL in Partners tab first'); return; }
+            try {
+              const compressed = await compressImageFile(file, 1200, 0.82);
+              openExpenseModal();
+              this.receiptPreviewImg.src = compressed;
+              this.receiptPreviewName.textContent = file.name + ' (compressed)';
+              this.receiptPreviewBox.classList.remove('hidden');
+            } catch (err) { this.showToast('Could not process receipt photo'); return; }
+            this.scanReceiptWithAI();
+          }); }
         if (this.expInputAmount) {
           this.expInputAmount.addEventListener('input', () => {
             const total = parseFloat(this.expInputAmount.value) || 0;
