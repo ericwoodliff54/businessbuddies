@@ -209,7 +209,7 @@
     body.light-mode ::-webkit-scrollbar-track { background:#e2e8f0; }
     body.light-mode ::-webkit-scrollbar-thumb { background:#94a3b8; }
     body.light-mode .bg-slate-800\/60, body.light-mode .bg-slate-800\/50 { background-color:#e2e8f0 !important; }
-    #heroToggleBtn.hidden ~ #compactRecover { display:none !important; }
+    #heroToggleBtn[aria-expanded="true"] ~ #compactRecover { display:none !important; }
     .bb-empty-art { width:96px; height:96px; margin:0 auto 12px; }
     @media (prefers-reduced-motion: reduce) { .bb-rise,.bb-pulse-dot,.bb-pop { animation:none !important; } .bb-confetti-bit { display:none; } .bb-bar > span { transition:none; } }
     body.light-mode .bb-glow-pos { color:#047857 !important; text-shadow:none; }
@@ -273,76 +273,50 @@
 
     <!-- Compact profit bar (tap to expand) -->
     <div class="max-w-4xl mx-auto px-4 pb-2.5">
-     <div id="heroCard" class="bg-slate-800/80 border border-slate-700 rounded-xl overflow-hidden">
-      <button id="heroToggleBtn" type="button" aria-expanded="false" aria-controls="heroDetails" class="w-full min-h-[56px] flex items-center gap-3 hover:bg-slate-700/40 px-3.5 py-2 text-left transition">
-        <span class="flex flex-col">
-          <span class="text-[10px] uppercase tracking-wider font-semibold text-slate-400">Net Profit</span>
-          <span id="compactNetProfit" class="text-xl font-extrabold mono text-sky-400 leading-tight">$0.00</span>
+     <div id="heroCard" class="bg-slate-800/80 border border-slate-700 rounded-2xl overflow-hidden">
+      <button id="heroToggleBtn" type="button" aria-expanded="false" aria-controls="heroDetails" aria-label="Show or hide profit details" class="w-full min-h-[64px] flex items-center gap-3 hover:bg-white/5 px-4 py-2.5 text-left transition">
+        <span class="flex flex-col min-w-0">
+          <span class="flex items-center gap-2"><span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Net profit</span><span id="heroProfitBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">Profitable</span></span>
+          <span id="compactNetProfit" class="text-2xl font-extrabold mono text-sky-400 leading-tight">$0.00</span>
         </span>
         <span class="flex-1 min-w-0 flex justify-end">
           <span id="compactSettlement" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 truncate max-w-full">Calculating...</span>
         </span>
         <span id="heroChevron" class="text-slate-400 transition-transform"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M19 9l-7 7-7-7"></path></svg></span>
       </button>
-      <div id="compactRecover" class="hidden px-3.5 pb-2.5 -mt-1">
+      <div id="compactRecover" class="hidden px-4 pb-3 -mt-1">
         <div class="text-xs font-semibold text-slate-300 mb-1 rec-label"></div>
         <div class="bb-bar"><span style="width:0%"></span></div>
       </div>
-      <div id="heroDetails" class="hidden max-h-[70vh] overflow-y-auto p-4 relative">
-
-      <!-- Glow ambient -->
-      <div class="absolute -right-16 -top-16 w-56 h-56 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-      <!-- Top Pot Overview -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
-        <div>
-          <button id="heroCollapseBtn" type="button" aria-label="Collapse profit details" class="w-full flex items-center justify-between gap-3 text-xs uppercase tracking-wider font-semibold text-slate-400 min-h-[36px]">
-            <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>Project Net Profit Pot</span>
-            <svg class="w-4 h-4 shrink-0" style="transform:rotate(180deg)" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M19 9l-7 7-7-7"/></svg>
-          </button>
-          <div class="flex items-baseline gap-2 mt-1">
-            <span id="heroNetProfit" class="text-3xl sm:text-4xl font-extrabold text-sky-400 mono tracking-tight">$0.00</span>
-            <span id="heroProfitBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">Profitable</span>
+      <div id="heroDetails" class="hidden max-h-[65vh] overflow-y-auto overflow-x-hidden px-4 pb-4 space-y-4">
+        <div class="hidden" aria-hidden="true"><span id="heroNetProfit">$0.00</span></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-slate-950/50 p-3 rounded-xl">
+            <div class="text-xs font-medium text-slate-400">Sales (after fees)</div>
+            <div id="heroGrossSales" class="text-lg font-bold text-white mono mt-0.5">$0.00</div>
+          </div>
+          <div class="bg-slate-950/50 p-3 rounded-xl">
+            <div class="text-xs font-medium text-slate-400">Total expenses</div>
+            <div id="heroTotalExpenses" class="text-lg font-bold text-rose-400 mono mt-0.5">$0.00</div>
           </div>
         </div>
 
-        <!-- Quick 2-Column Metrics -->
-        <div class="grid grid-cols-2 gap-3 sm:gap-4 shrink-0">
-          <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
-            <div class="text-[11px] font-medium text-slate-400">Sales (after fees)</div>
-            <div id="heroGrossSales" class="text-base sm:text-lg font-bold text-white mono mt-0.5">$0.00</div>
+        <div id="breakevenCard" class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-semibold text-slate-400 uppercase tracking-wider">Breakeven</span>
+            <span id="breakevenStatusText" class="font-bold mono text-sky-400 text-right">$0.00 / $0.00 (0%)</span>
           </div>
-          <div class="bg-slate-950/60 p-2.5 rounded-xl border border-slate-800">
-            <div class="text-[11px] font-medium text-slate-400">Total Expenses</div>
-            <div id="heroTotalExpenses" class="text-base sm:text-lg font-bold text-rose-400 mono mt-0.5">$0.00</div>
+          <div class="w-full h-2 rounded-full bg-slate-700/60 overflow-hidden">
+            <div id="breakevenBarFill" class="h-full rounded-full bg-gradient-to-r from-sky-500 to-blue-400 transition-all duration-500" style="width: 0%"></div>
           </div>
         </div>
-      </div>
 
-      <!-- Breakeven Progress Bar -->
-      <div id="breakevenCard" class="mt-3 pt-3 border-t border-slate-800/70 space-y-1.5">
-        <div class="flex items-center justify-between text-[11px]">
-          <span class="font-semibold text-slate-400 uppercase tracking-wider">Breakeven Progress</span>
-          <span id="breakevenStatusText" class="font-bold mono text-sky-400">$0.00 / $0.00 (0%)</span>
-        </div>
-        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-          <div id="breakevenBarFill" class="h-full rounded-full bg-gradient-to-r from-sky-500 to-blue-400 transition-all duration-500" style="width: 0%"></div>
-        </div>
-      </div>
-
-      <!-- Live Settlement ("Square Up") Card -->
-      <div class="mt-4 pt-1">
-        <div id="settlementCard" class="bg-slate-950/80 rounded-xl p-3.5 border border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="flex items-start">
-            <div>
-              <div class="text-[11px] uppercase tracking-wider font-bold text-indigo-300" id="settlementSubtitle">Current Settlement Balance</div>
-              <div id="settlementStatement" class="text-sm sm:text-base font-semibold text-white mt-0.5">
-                Calculating partner balance...
-              </div>
-            </div>
+        <div id="settlementCard" class="bg-slate-950/50 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-xs uppercase tracking-wider font-bold text-indigo-300" id="settlementSubtitle">Current Settlement Balance</div>
+            <div id="settlementStatement" class="text-base font-semibold text-white mt-0.5">Calculating partner balance...</div>
           </div>
-
-          <div class="flex items-center gap-2 w-full sm:w-auto sm:self-center shrink-0">
+          <div class="w-full sm:w-auto shrink-0">
             <button id="settleUpActionBtn" class="flex-1 sm:flex-none justify-center text-sm font-bold px-6 min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white shadow-md shadow-sky-500/20 transition flex items-center gap-1">
               <span>Settle Up</span>
             </button>
@@ -362,8 +336,6 @@
             <strong>How it's split:</strong> Money someone paid out of pocket (U-Hauls, unit bids) is counted back to that person first. What's left after expenses is the profit (or loss), which is divided by your split percentages. Nothing is paid automatically; Settle Up shows who should pay whom.
           </div>
         </div>
-      </div>
-    
       </div>
      </div>
     </div>
@@ -422,7 +394,8 @@
 
       <!-- Filter (one dropdown) and two large action buttons -->
       <div class="space-y-2">
-        <div class="relative">
+        <div class="flex items-stretch gap-2">
+        <div class="relative flex-1 min-w-0">
           <button id="filterMenuBtn" type="button" aria-haspopup="true" aria-expanded="false" class="w-full flex items-center justify-between gap-2 px-4 min-h-[48px] rounded-xl border border-slate-800 bg-slate-900 text-slate-200 text-sm font-semibold">
             <span class="flex items-center gap-2 min-w-0">
               <svg class="w-4 h-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 5h18M6 12h12M10 19h4"></path></svg>
@@ -435,6 +408,11 @@
             <button id="filterActiveItemsBtn" type="button" class="inv-filter w-full text-left px-4 min-h-[46px] rounded-lg text-slate-300 text-sm font-semibold transition"><span class="lbl-active">Active</span> (<span id="countActive">0</span>)</button>
             <button id="filterSoldItemsBtn" type="button" class="inv-filter w-full text-left px-4 min-h-[46px] rounded-lg text-slate-300 text-sm font-semibold transition"><span class="lbl-done">Sold</span> (<span id="countSold">0</span>)</button>
           </div>
+        </div>
+        <button id="selectModeBtn" type="button" class="px-4 min-h-[48px] rounded-xl border border-slate-800 bg-slate-900 text-slate-200 text-sm font-semibold flex items-center gap-2 shrink-0 transition hover:bg-slate-800" aria-pressed="false">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h9"/></svg>
+          <span id="selectModeLabel">Select</span>
+        </button>
         </div>
         <div class="flex items-stretch gap-2">
           <label id="batchHaulLabel" class="bb-action flex-1" for="batchHaulPhotoInput" title="Batch Haul Scan" aria-label="Batch Haul Scan" style="min-height:52px">
@@ -2261,6 +2239,7 @@
             panel.classList.remove('hidden');
             setTabActive(btn, true);
             this.setHeroOpen(false);
+            if (this.selectMode && panel !== this.panelInventory) this.setSelectMode(false);
             if (fabWrap) fabWrap.classList.toggle('hidden', panel !== this.panelInventory);
             window.scrollTo({ top: 0 });
           });
@@ -2273,19 +2252,11 @@
         this.setHeroOpen = (open) => {
           if (!heroToggle || !heroDetails) return;
           heroDetails.classList.toggle('hidden', !open);
-          heroToggle.classList.toggle('hidden', open); // the expanded card replaces the compact row
           heroToggle.setAttribute('aria-expanded', String(open));
-          if (heroChevron) heroChevron.style.transform = '';
+          if (heroChevron) heroChevron.style.transform = open ? 'rotate(180deg)' : '';
         };
         if (heroToggle && heroDetails) {
-          heroToggle.addEventListener('click', () => this.setHeroOpen(true));
-          const collapse = document.getElementById('heroCollapseBtn');
-          if (collapse) collapse.addEventListener('click', () => this.setHeroOpen(false));
-          // Tap anywhere on the expanded card to collapse it, except real controls (Settle Up, links, inputs)
-          heroDetails.addEventListener('click', (e) => {
-            if (e.target.closest('button:not(#heroCollapseBtn), a, input, select, textarea, label')) return;
-            this.setHeroOpen(false);
-          });
+          heroToggle.addEventListener('click', () => this.setHeroOpen(heroToggle.getAttribute('aria-expanded') !== 'true'));
         }
 
 
@@ -2693,8 +2664,18 @@
               else if (act === 'haul') document.getElementById('batchHaulLabel').click();
             }, 60);
           })); }
+        { const sm = document.getElementById('selectModeBtn');
+          if (sm) sm.addEventListener('click', () => this.setSelectMode(!this.selectMode));
+          document.getElementById('selectAllBtn').addEventListener('click', () => {
+            const vis = this._visibleIds || [];
+            if (this.selectedIds && this.selectedIds.size >= vis.length) this.selectedIds = new Set(); else this.selectedIds = new Set(vis);
+            this.renderInventory();
+          });
+          document.getElementById('selSoldBtn').addEventListener('click', () => this.openBatchSold());
+          document.getElementById('selChangeBtn').addEventListener('click', () => this.openBatchChange());
+          document.getElementById('selDeleteBtn').addEventListener('click', () => this.batchDelete()); }
         // Tap outside a pop-up to close it (uses the pop-up's own close/cancel button so cleanup still runs)
-        ['itemModal', 'markSoldModal', 'expenseModal', 'projectModal', 'askModal', 'settleModal', 'partnerModal', 'aiLogModal'].forEach((id) => {
+        ['itemModal', 'markSoldModal', 'batchChangeModal', 'expenseModal', 'projectModal', 'askModal', 'settleModal', 'partnerModal', 'aiLogModal'].forEach((id) => {
           const ov = document.getElementById(id);
           if (!ov) return;
           let downOnOverlay = false;
@@ -3280,6 +3261,14 @@
           return p ? p.name : '';
         };
 
+        const payers = (e) => {
+          if (e.paidShares && typeof e.paidShares === 'object') {
+            const parts = project.partners.map(p => ({ n: p.name, a: Number(e.paidShares[p.id] || 0) })).filter(x => x.a > 0.005);
+            if (parts.length) return parts.map(x => `${x.n} $${x.a.toFixed(2)}`).join('; ');
+          }
+          if (e.paidBy === 'split_all') return 'All partners (split evenly)';
+          return partnerName(e.paidBy);
+        };
         const rows = [];
         rows.push(['BusinessBuddies Project Export', project.name, todayLocal()]);
         rows.push(['Gross Sales (Net of Fees)', math.grossSales.toFixed(2), 'Total Expenses', math.totalExpenses.toFixed(2), 'Net Profit', math.netProfit.toFixed(2)]);
@@ -3292,8 +3281,20 @@
         });
         rows.push([]);
 
+        rows.push(['PARTNER ACTIVITY']);
+        rows.push(['Partner', 'Items Added (units)', 'Items Sold (units)', 'Sales Collected (after fees)', 'Expenses Paid']);
+        project.partners.forEach(pt => {
+          const units = (list) => list.reduce((a, i) => a + (i.qty || 1), 0);
+          const added = project.items.filter(i => i.addedBy === pt.id);
+          const soldBy = project.items.filter(i => i.status === 'sold' && i.soldBy === pt.id);
+          const collected = project.items.filter(i => i.status === 'sold' && (i.collectedBy || i.soldBy) === pt.id).reduce((a, i) => a + (i.soldPrice || 0) - (i.platformFees || 0), 0);
+          const paid = math.partnerStats.find(x => x.id === pt.id);
+          rows.push([pt.name, String(units(added)), String(units(soldBy)), collected.toFixed(2), (paid ? paid.expensesPaid : 0).toFixed(2)]);
+        });
+        rows.push([]);
+
         rows.push(['INVENTORY']);
-        rows.push(['ID', 'Title', 'Status', 'Platform', 'Target Price (each)', 'Qty', 'Cost (each)', 'Sold Price (total)', 'Platform Fees', 'Net Sale', 'Item Profit', 'Added By', 'Sold By', 'Collected By', 'Date Added', 'Date Sold', 'Notes']);
+        rows.push(['ID', 'Title', 'Status', 'Platform', 'Target Price (each)', 'Qty', 'Cost (each)', 'Sold Price (total)', 'Platform Fees', 'Net Sale', 'Item Profit', 'Added By', 'Held By', 'Sold By', 'Collected By', 'Date Added', 'Date Sold', 'Notes']);
         project.items.forEach(i => {
           const netSale = i.status === 'sold' && i.soldPrice !== null ? (i.soldPrice - (i.platformFees || 0)).toFixed(2) : '';
           rows.push([
@@ -3305,16 +3306,16 @@
             (i.platformFees || 0).toFixed(2),
             netSale,
             (netSale !== '' && i.cost !== null && i.cost !== undefined) ? (Number(netSale) - i.cost * (i.qty || 1)).toFixed(2) : '',
-            partnerName(i.addedBy), partnerName(i.soldBy), partnerName(i.collectedBy),
+            partnerName(i.addedBy), partnerName(i.heldBy), partnerName(i.soldBy), partnerName(i.collectedBy),
             i.dateAdded || '', i.dateSold || '', i.notes || ''
           ]);
         });
         rows.push([]);
 
         rows.push(['EXPENSES']);
-        rows.push(['ID', 'Date', 'Category', 'Title', 'Paid By', 'Amount']);
+        rows.push(['ID', 'Date', 'Category', 'Title', 'Paid By', 'Amount', 'Receipt Photo']);
         project.expenses.forEach(e => {
-          rows.push([e.id, e.date || '', e.category || '', e.title, partnerName(e.paidBy), (e.amount || 0).toFixed(2)]);
+          rows.push([e.id, e.date || '', e.category || '', e.title, payers(e), (e.amount || 0).toFixed(2), e.receiptPhoto ? 'Yes' : 'No']);
         });
         rows.push([]);
 
@@ -4631,17 +4632,53 @@
       async shareSettlementSummary() {
         const project = this.getActiveProject();
         const math = this.calculateSettlement(project);
+        const m$ = (n) => (n < 0 ? '-' : '') + '$' + Math.abs(n).toFixed(2);
+        const nm = (id) => ((project.partners.find(x => x.id === id) || {}).name) || '';
+        const cap = (arr, n = 20) => arr.length > n ? arr.slice(0, n).concat([`...and ${arr.length - n} more (full list in the CSV export)`]) : arr;
+        const units = (list) => list.reduce((a, i) => a + (i.qty || 1), 0);
+        const sold = project.items.filter(i => i.status === 'sold');
+        const unsold = project.items.filter(i => i.status !== 'sold');
         const lines = [
           `BusinessBuddies Summary: ${project.name}`,
-          `Gross Sales (Net of Fees): $${math.grossSales.toFixed(2)}`,
-          `Total Expenses: $${math.totalExpenses.toFixed(2)}`,
-          `Net Profit Pot: $${math.netProfit.toFixed(2)}`,
+          `Sales (after fees): ${m$(math.grossSales)}`,
+          `Total expenses: ${m$(math.totalExpenses)}`,
+          `${math.netProfit < 0 ? 'Net loss' : 'Net profit'}: ${m$(math.netProfit)}`,
+          '',
+          'PARTNERS',
+          ...math.partnerStats.map(st => {
+            const status = st.netBalance > 0.01 ? `OWES ${m$(st.netBalance)}` : st.netBalance < -0.01 ? `OWED ${m$(Math.abs(st.netBalance))}` : 'squared up';
+            const added = project.items.filter(i => i.addedBy === st.id);
+            const soldHere = sold.filter(i => i.soldBy === st.id);
+            return `- ${st.name} (${st.split}%): paid ${m$(st.expensesPaid)} in expenses, added ${units(added)} item${units(added) === 1 ? '' : 's'}, sold ${units(soldHere)}, holds ${m$(st.cashInHand)}, profit share ${m$(st.profitShare)} -> ${status}`;
+          }),
           ''
         ];
+        if (project.expenses.length) {
+          lines.push(`EXPENSES (${project.expenses.length})`);
+          cap(project.expenses.slice().reverse()).forEach(e => {
+            if (typeof e === 'string') { lines.push(e); return; }
+            let by = nm(e.paidBy);
+            if (e.paidShares && typeof e.paidShares === 'object') {
+              const parts = project.partners.map(pt => ({ n: pt.name, a: Number(e.paidShares[pt.id] || 0) })).filter(x => x.a > 0.005);
+              if (parts.length) by = parts.map(x => parts.length === 1 ? x.n : `${x.n} ${m$(x.a)}`).join(', ');
+            }
+            lines.push(`- ${e.date || ''} ${e.title}: ${m$(e.amount || 0)} (${by || 'unassigned'})`);
+          });
+          lines.push('');
+        }
+        lines.push(`ITEMS: ${units(sold)} sold, ${units(unsold)} unsold`);
+        if (sold.length) {
+          lines.push('Sold:');
+          cap(sold.slice().reverse()).forEach(i => {
+            if (typeof i === 'string') { lines.push(i); return; }
+            lines.push(`- ${i.title}${(i.qty || 1) > 1 ? ' x' + i.qty : ''}: ${m$(i.soldPrice || 0)}${i.platformFees ? ` (fees ${m$(i.platformFees)})` : ''}, sold by ${nm(i.soldBy) || '?'}, cash with ${nm(i.collectedBy || i.soldBy) || '?'}`);
+          });
+        }
+        lines.push('');
         if (math.transfers.length === 0) {
-          lines.push('Status: All partners are squared up ($0.00 owed).');
+          lines.push('Status: all partners are squared up.');
         } else {
-          lines.push('Recommended Transfers:');
+          lines.push('TO SETTLE UP');
           math.transfers.forEach(t => {
             lines.push(`- ${t.from.name} pays ${t.to.name} $${t.amount.toFixed(2)}`);
           });
@@ -5565,8 +5602,11 @@
         }
 
         this.inventoryContainer.innerHTML = '';
+        this._visibleIds = filtered.map(i => i.id);
+        if (this.selectedIds) { const vis = new Set(this._visibleIds); this.selectedIds.forEach(id => { if (!vis.has(id)) this.selectedIds.delete(id); }); }
 
         if (filtered.length === 0) {
+          this.updateSelectBar();
           this.emptyInventoryState.classList.remove('hidden');
           return;
         } else {
@@ -5744,14 +5784,182 @@
             }, true);
           });
 
+          // Multi-select: tap toggles in select mode, long-press starts it
+          const picked = !!(this.selectedIds && this.selectedIds.has(item.id));
+          if (this.selectMode) {
+            card.classList.add('relative', 'cursor-pointer');
+            if (picked) card.classList.add('ring-2', 'ring-sky-400');
+            const dot = document.createElement('span');
+            dot.className = 'absolute top-1.5 left-1.5 w-6 h-6 rounded-full flex items-center justify-center border-2 z-10 ' + (picked ? 'bg-sky-500 border-sky-400 text-white' : 'bg-slate-900/80 border-slate-500 text-transparent');
+            dot.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>';
+            card.appendChild(dot);
+          }
+          card.addEventListener('click', (e) => {
+            if (this._justLongPressed) { this._justLongPressed = false; e.stopPropagation(); e.preventDefault(); return; }
+            if (!this.selectMode) return;
+            e.stopPropagation(); e.preventDefault();
+            this.toggleSelected(item.id);
+          }, true);
+          { let lp = null;
+            const cancelLp = () => { if (lp) { clearTimeout(lp); lp = null; } };
+            card.addEventListener('pointerdown', (e) => {
+              if (this.selectMode || e.target.closest('button, a, input, select, textarea')) return;
+              cancelLp();
+              lp = setTimeout(() => { lp = null; this._justLongPressed = true; this.setSelectMode(true, item.id); try { navigator.vibrate && navigator.vibrate(15); } catch (er) {} }, 480);
+            });
+            ['pointerup', 'pointerleave', 'pointercancel', 'pointermove'].forEach(ev => card.addEventListener(ev, cancelLp));
+            card.addEventListener('contextmenu', (e) => { if (this.selectMode || this._justLongPressed) e.preventDefault(); });
+          }
           this.inventoryContainer.appendChild(card);
         });
+        this.updateSelectBar();
       this.inventoryContainer.querySelectorAll('img[data-idb-photo]').forEach(imgEl => {
           const ref = imgEl.getAttribute('data-idb-photo');
           if (ref && !imgEl.getAttribute('src')) {
             this.resolvePhotoSrc(ref).then(src => { if (src) imgEl.src = src; });
           }
         });
+      }
+
+      // ---------- Multi-select / batch actions ----------
+      setSelectMode(on, firstId) {
+        this.selectMode = !!on;
+        this.selectedIds = new Set(on && firstId ? [firstId] : []);
+        const btn = document.getElementById('selectModeBtn');
+        if (btn) { btn.setAttribute('aria-pressed', String(!!on)); btn.classList.toggle('bg-sky-600', !!on); btn.classList.toggle('border-sky-500', !!on); btn.classList.toggle('text-white', !!on); }
+        const lab = document.getElementById('selectModeLabel'); if (lab) lab.textContent = on ? 'Done' : 'Select';
+        this.expandedItemId = null;
+        this.renderInventory();
+      }
+      toggleSelected(id) {
+        if (!this.selectedIds) this.selectedIds = new Set();
+        if (this.selectedIds.has(id)) this.selectedIds.delete(id); else this.selectedIds.add(id);
+        this.renderInventory();
+      }
+      selectedItems() {
+        const project = this.getActiveProject();
+        const sel = this.selectedIds || new Set();
+        return project.items.filter(i => sel.has(i.id));
+      }
+      updateSelectBar() {
+        const bar = document.getElementById('selectBar');
+        if (!bar) return;
+        bar.classList.toggle('hidden', !this.selectMode);
+        document.body.style.paddingBottom = this.selectMode ? '9rem' : '';
+        if (!this.selectMode) return;
+        const items = this.selectedItems();
+        const n = items.length, active = items.filter(i => i.status !== 'sold').length;
+        document.getElementById('selectCount').textContent = n + ' selected';
+        const allBtn = document.getElementById('selectAllBtn');
+        const vis = this._visibleIds || [];
+        allBtn.textContent = (vis.length && n >= vis.length) ? 'Clear all' : 'Select all (' + vis.length + ')';
+        const soldBtn = document.getElementById('selSoldBtn'), delBtn = document.getElementById('selDeleteBtn'), chBtn = document.getElementById('selChangeBtn');
+        soldBtn.textContent = active ? 'Sold (' + active + ')' : 'Sold';
+        [soldBtn, delBtn, chBtn].forEach(b => { b.disabled = !n; b.classList.toggle('opacity-40', !n); });
+        soldBtn.disabled = !active; soldBtn.classList.toggle('opacity-40', !active);
+      }
+      autoFeeFor(platform, price) {
+        let fee = 0;
+        if (platform === 'eBay') fee = price > 0 ? price * 0.1325 + 0.30 : 0;
+        else if (platform === 'Mercari') fee = price * 0.10;
+        else if (platform === 'OfferUp') fee = price * 0.129;
+        return Math.round(fee * 100) / 100;
+      }
+      batchDelete() {
+        if (!this.requireActive('change items')) return;
+        const project = this.getActiveProject();
+        const items = this.selectedItems();
+        const ok = items.filter(i => this.canDeleteItem(i));
+        const blocked = items.length - ok.length;
+        if (!ok.length) { this.showToast('You can only delete items you added' + (blocked ? ' (and sold items need the sale reversed first)' : '')); return; }
+        const msg = `Delete ${ok.length} item${ok.length === 1 ? '' : 's'} from this project? This can't be undone.` + (blocked ? ` ${blocked} other${blocked === 1 ? '' : 's'} can't be deleted by you and will stay.` : '');
+        this.showConfirm('Delete selected', msg, () => {
+          const kill = new Set(ok.map(i => i.id));
+          project.items = project.items.filter(i => !kill.has(i.id));
+          this.saveState();
+          this.setSelectMode(false);
+          this.renderAll();
+          this.showToast(`Deleted ${ok.length} item${ok.length === 1 ? '' : 's'}`);
+        }, true);
+      }
+      openBatchSold() {
+        if (!this.requireActive('mark items sold')) return;
+        const project = this.getActiveProject();
+        const items = this.selectedItems().filter(i => i.status !== 'sold');
+        if (!items.length) { this.showToast('Select items that are still for sale'); return; }
+        const modal = document.getElementById('batchSoldModal'), list = document.getElementById('batchSoldList');
+        list.innerHTML = '';
+        items.forEach(it => {
+          const q = it.qty || 1;
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-3 rounded-xl bg-slate-950 border border-slate-800 p-2.5';
+          row.dataset.id = it.id;
+          row.innerHTML = `<div class="min-w-0 flex-1"><div class="text-sm font-semibold text-white truncate">${esc(it.title)}</div><div class="text-xs text-slate-400">${q > 1 ? q + ' units, price each' : 'sold price'}</div></div>
+            <div class="relative w-28 shrink-0"><span class="absolute left-3 top-2.5 text-slate-500 font-bold">$</span><input type="number" step="0.01" min="0" inputmode="decimal" class="bs-price w-full bg-slate-900 border border-slate-700 rounded-xl pl-7 pr-2 py-2 text-white mono font-semibold" value="${(Number(it.targetPrice) || 0).toFixed(2)}" aria-label="Sold price"></div>`;
+          list.appendChild(row);
+        });
+        const sb = document.getElementById('bsSoldBy'), cb = document.getElementById('bsCollectedBy');
+        this.populatePartnerDropdown(sb); this.populatePartnerDropdown(cb);
+        sb.value = this.state.activeUserId; cb.value = this.state.activeUserId;
+        const shared = isSharedMember(project); sb.disabled = shared; cb.disabled = shared;
+        const d = document.getElementById('bsDate'); d.max = todayLocal(); d.value = todayLocal();
+        document.getElementById('bsFees').value = 'auto';
+        document.getElementById('bsCancel').onclick = () => modal.classList.add('hidden');
+        document.getElementById('bsConfirm').onclick = () => {
+          const when = /^\d{4}-\d{2}-\d{2}$/.test(d.value) && d.value <= todayLocal() ? d.value : todayLocal();
+          const auto = document.getElementById('bsFees').value === 'auto';
+          let total = 0;
+          list.querySelectorAll('[data-id]').forEach(row => {
+            const it = project.items.find(x => x.id === row.dataset.id);
+            if (!it) return;
+            const unit = Math.max(0, parseFloat(row.querySelector('.bs-price').value) || 0);
+            it.soldPrice = Math.round(unit * (it.qty || 1) * 100) / 100;
+            it.platformFees = auto ? this.autoFeeFor(it.platform, it.soldPrice) : 0;
+            it.soldBy = sb.value; it.collectedBy = cb.value;
+            it.status = 'sold'; it.dateSold = when;
+            total += it.soldPrice - it.platformFees;
+          });
+          modal.classList.add('hidden');
+          this.saveState();
+          this.setSelectMode(false);
+          this.renderAll();
+          bbConfetti();
+          this.showToast(`Marked ${items.length} item${items.length === 1 ? '' : 's'} sold. $${total.toFixed(2)} added to the pot.`);
+        };
+        modal.classList.remove('hidden');
+      }
+      openBatchChange() {
+        if (!this.requireActive('change items')) return;
+        const project = this.getActiveProject();
+        const items = this.selectedItems();
+        if (!items.length) return;
+        const modal = document.getElementById('batchChangeModal');
+        const field = document.getElementById('bcField'), sel = document.getElementById('bcSelect'), price = document.getElementById('bcPrice');
+        document.getElementById('bcTitle').textContent = `Change ${items.length} item${items.length === 1 ? '' : 's'}`;
+        const fill = () => {
+          const f = field.value;
+          sel.classList.toggle('hidden', f === 'price'); price.classList.toggle('hidden', f !== 'price');
+          document.getElementById('bcValueLabel').textContent = f === 'platform' ? 'New platform' : f === 'heldBy' ? 'Held by' : 'New asking price (each)';
+          if (f === 'platform') this.setOptions(sel, this.tt().platforms, this.tt().platforms[0]);
+          else if (f === 'heldBy') { this.populatePartnerDropdown(sel); sel.value = this.state.activeUserId; }
+        };
+        field.onchange = fill; field.value = 'platform'; price.value = ''; fill();
+        document.getElementById('bcCancel').onclick = () => modal.classList.add('hidden');
+        document.getElementById('bcApply').onclick = () => {
+          const f = field.value;
+          if (f === 'price' && !(parseFloat(price.value) >= 0 && price.value !== '')) { this.showToast('Enter a price'); return; }
+          items.forEach(it => {
+            if (f === 'platform') it.platform = sel.value;
+            else if (f === 'heldBy') it.heldBy = sel.value;
+            else if (f === 'price' && it.status !== 'sold') it.targetPrice = Math.round(parseFloat(price.value) * 100) / 100;
+          });
+          modal.classList.add('hidden');
+          this.saveState();
+          this.setSelectMode(false);
+          this.renderAll();
+          this.showToast('Updated ' + items.length + ' item' + (items.length === 1 ? '' : 's'));
+        };
+        modal.classList.remove('hidden');
       }
 
       openMarkSoldModal(item) {
@@ -6445,6 +6653,56 @@
       <div class="flex items-center gap-3 p-4 border-t border-slate-800" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px))">
         <button type="button" id="haulReviewCancel" class="px-5 min-h-[48px] rounded-xl bg-slate-800 text-slate-200 border border-slate-700 font-semibold">Discard</button>
         <button type="button" id="haulReviewAdd" class="flex-1 min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-base">Add items</button>
+      </div>
+    </div>
+  </div>
+  <div id="selectBar" class="fixed inset-x-0 z-40 hidden" style="bottom: calc(86px + env(safe-area-inset-bottom, 0px))">
+    <div class="max-w-4xl mx-auto px-3">
+      <div class="rounded-2xl bg-slate-900 border border-slate-600 shadow-2xl p-2.5 flex items-center gap-2">
+        <div class="min-w-0 flex-1 pl-1">
+          <div id="selectCount" class="text-sm font-bold text-white">0 selected</div>
+          <button type="button" id="selectAllBtn" class="text-xs font-semibold text-sky-300 min-h-[28px]">Select all</button>
+        </div>
+        <button type="button" id="selSoldBtn" class="px-3 min-h-[48px] rounded-xl bg-emerald-600 text-white text-sm font-bold">Sold</button>
+        <button type="button" id="selChangeBtn" class="px-3 min-h-[48px] rounded-xl bg-slate-700 text-white text-sm font-bold">Change</button>
+        <button type="button" id="selDeleteBtn" class="px-3 min-h-[48px] rounded-xl bg-rose-600 text-white text-sm font-bold">Delete</button>
+      </div>
+    </div>
+  </div>
+  <div id="batchSoldModal" class="fixed inset-0 z-50 bg-slate-950/90 hidden flex items-end sm:items-center justify-center" role="dialog" aria-label="Mark selected items sold">
+    <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl flex flex-col" style="max-height:92vh">
+      <div class="px-4 pt-4 pb-2">
+        <h3 class="text-lg font-extrabold text-white">Mark items sold</h3>
+        <p class="text-sm text-slate-400">Each item sells at the price below. Change any that went for a different amount.</p>
+      </div>
+      <div id="batchSoldList" class="flex-1 overflow-y-auto px-4 py-2 space-y-2"></div>
+      <div class="px-4 py-3 grid grid-cols-2 gap-3 border-t border-slate-800">
+        <label class="text-sm text-slate-300 font-semibold">Sold by<select id="bsSoldBy" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white"></select></label>
+        <label class="text-sm text-slate-300 font-semibold">Cash collected by<select id="bsCollectedBy" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white"></select></label>
+        <label class="text-sm text-slate-300 font-semibold">Date sold<input type="date" id="bsDate" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white"></label>
+        <label class="text-sm text-slate-300 font-semibold">Fees<select id="bsFees" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white"><option value="auto">Auto by platform</option><option value="none">None</option></select></label>
+      </div>
+      <div class="flex items-center gap-3 p-4 border-t border-slate-800" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px))">
+        <button type="button" id="bsCancel" class="px-5 min-h-[48px] rounded-xl bg-slate-800 text-slate-200 border border-slate-700 font-semibold">Cancel</button>
+        <button type="button" id="bsConfirm" class="flex-1 min-h-[48px] rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-base">Mark sold</button>
+      </div>
+    </div>
+  </div>
+  <div id="batchChangeModal" class="fixed inset-0 z-50 bg-slate-950/90 hidden flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-label="Change selected items">
+    <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl p-4 space-y-3" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px))">
+      <h3 id="bcTitle" class="text-lg font-extrabold text-white">Change selected</h3>
+      <label class="block text-sm text-slate-300 font-semibold">What to change
+        <select id="bcField" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white">
+          <option value="platform">Platform</option><option value="heldBy">Who is holding it</option><option value="price">Asking price (each)</option>
+        </select>
+      </label>
+      <label class="block text-sm text-slate-300 font-semibold"><span id="bcValueLabel">New value</span>
+        <select id="bcSelect" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white"></select>
+        <input id="bcPrice" type="number" step="0.01" min="0" inputmode="decimal" class="hidden mt-1 w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white mono font-semibold" placeholder="0.00">
+      </label>
+      <div class="flex items-center gap-3 pt-1">
+        <button type="button" id="bcCancel" class="px-5 min-h-[48px] rounded-xl bg-slate-800 text-slate-200 border border-slate-700 font-semibold">Cancel</button>
+        <button type="button" id="bcApply" class="flex-1 min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-base">Apply</button>
       </div>
     </div>
   </div>
