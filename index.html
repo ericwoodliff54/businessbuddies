@@ -4704,23 +4704,82 @@
             img.onerror = () => resolve('');
             img.src = compressed;
           });
+          const entries = [];
           for (const it of data.items) {
+            entries.push({
+              thumb: await cropTo(it.box),
+              title: it.title || 'Detected Haul Item',
+              price: Number(it.suggestedPrice) || 20,
+              platform: it.platform || '',
+              notes: it.conditionNotes || 'Added via Batch Haul Scan'
+            });
+          }
+          this.openHaulReview(entries);
+        } catch (err) {
+          clearTimeout(timer);
+          this.showToast(err.name === 'AbortError' ? 'Batch scan timed out (25s)' : ('Batch scan error: ' + err.message));
+        }
+      }
+
+      // Review what the haul scan found before anything is saved.
+      openHaulReview(entries) {
+        const modal = document.getElementById('haulReviewModal'), list = document.getElementById('haulReviewList');
+        if (!modal || !list) return;
+        const plats = this.tt().platforms;
+        list.innerHTML = '';
+        entries.forEach((en, i) => {
+          const row = document.createElement('div');
+          row.className = 'rounded-2xl bg-slate-950 border border-slate-800 p-3 space-y-2';
+          const platVal = plats.includes(en.platform) ? en.platform : plats[0];
+          row.innerHTML = `
+            <div class="flex items-start gap-3">
+              <label class="flex items-center pt-1"><input type="checkbox" class="hr-keep w-6 h-6 rounded border-slate-600 bg-slate-900 text-sky-500" checked aria-label="Include this item"></label>
+              <div class="w-16 h-16 rounded-xl overflow-hidden bg-slate-800 border border-slate-700 shrink-0 flex items-center justify-center">${en.thumb ? `<img src="${esc(en.thumb)}" alt="" class="w-full h-full object-cover">` : ICO.box}</div>
+              <input type="text" class="hr-title flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white font-semibold" maxlength="120" value="${esc(en.title)}" aria-label="Item title">
+            </div>
+            <div class="grid grid-cols-5 gap-2">
+              <div class="col-span-2 relative"><span class="absolute left-3 top-2.5 text-slate-500 font-bold">$</span><input type="number" step="0.01" min="0" inputmode="decimal" class="hr-price w-full bg-slate-900 border border-slate-700 rounded-xl pl-7 pr-2 py-2 text-white mono font-semibold" value="${en.price.toFixed(2)}" aria-label="Asking price"></div>
+              <input type="number" step="1" min="1" max="9999" inputmode="numeric" class="hr-qty col-span-1 bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-white mono font-semibold text-center" value="1" aria-label="Quantity">
+              <select class="hr-plat col-span-2 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-2 py-2 text-white" aria-label="Platform">${plats.map(pl => `<option ${pl === platVal ? 'selected' : ''}>${esc(pl)}</option>`).join('')}</select>
+            </div>
+            <div class="text-xs text-slate-500">Price each · Qty · Where to list</div>`;
+          const dim = () => row.classList.toggle('opacity-50', !row.querySelector('.hr-keep').checked);
+          row.querySelector('.hr-keep').addEventListener('change', () => { dim(); this._haulCount(); });
+          list.appendChild(row);
+        });
+        this._haulCount = () => {
+          const n = list.querySelectorAll('.hr-keep:checked').length;
+          const btn = document.getElementById('haulReviewAdd');
+          btn.textContent = n ? `Add ${n} item${n === 1 ? '' : 's'}` : 'Nothing selected';
+          btn.disabled = !n;
+          btn.classList.toggle('opacity-50', !n);
+        };
+        this._haulCount();
+        const close = () => { modal.classList.add('hidden'); list.innerHTML = ''; };
+        document.getElementById('haulReviewCancel').onclick = close;
+        document.getElementById('haulReviewAdd').onclick = () => {
+          const project = this.getActiveProject();
+          const today = todayLocal();
+          const rows = Array.from(list.children);
+          let added = 0;
+          rows.forEach((row, i) => {
+            if (!row.querySelector('.hr-keep').checked) return;
+            const en = entries[i];
             const itemId = newId('item');
             let photoRef = '';
-            const thumb = await cropTo(it.box);
-            if (thumb && thumb.startsWith('data:image/')) {
+            if (en.thumb && en.thumb.startsWith('data:image/')) {
               photoRef = 'idb:' + itemId;
-              this.photoCache.set(itemId, thumb);
-              MediaIDB.put(itemId, thumb).catch(console.error);
+              this.photoCache.set(itemId, en.thumb);
+              MediaIDB.put(itemId, en.thumb).catch(console.error);
             }
             project.items.unshift({
               id: itemId,
-              title: it.title || 'Detected Haul Item',
-              targetPrice: Number(it.suggestedPrice) || 20.00,
-              qty: 1,
+              title: (row.querySelector('.hr-title').value.trim() || 'Haul item').slice(0, 120),
+              targetPrice: Math.max(0, parseFloat(row.querySelector('.hr-price').value) || 0),
+              qty: Math.min(9999, Math.max(1, Math.floor(parseFloat(row.querySelector('.hr-qty').value)) || 1)),
               soldPrice: null,
               platformFees: 0,
-              platform: it.platform || 'Facebook Marketplace',
+              platform: row.querySelector('.hr-plat').value,
               addedBy: this.state.activeUserId,
               heldBy: this.state.activeUserId,
               soldBy: null,
@@ -4729,17 +4788,20 @@
               dateAdded: today,
               dateSold: null,
               photo: photoRef,
-              notes: it.conditionNotes || 'Added via Batch Haul Scan'
+              notes: en.notes
             });
+            added++;
+          });
+          close();
+          if (added) {
+            this.saveState();
+            this.renderAll();
+            this.triggerFeedback('success');
+            bbConfetti();
+            this.showToast(`Added ${added} item${added === 1 ? '' : 's'} from your haul photo`);
           }
-          this.saveState();
-          this.renderAll();
-          this.triggerFeedback('success');
-          this.showToast(`Added ${data.items.length} items from haul photo!`);
-        } catch (err) {
-          clearTimeout(timer);
-          this.showToast(err.name === 'AbortError' ? 'Batch scan timed out (25s)' : ('Batch scan error: ' + err.message));
-        }
+        };
+        modal.classList.remove('hidden');
       }
 
       // --- FINANCIAL SETTLEMENT CALCULATOR (WATERFALL RULES) ---
@@ -6373,6 +6435,19 @@
   </div>
 
   <!-- AI TEST LOG (hidden until opened with #aitest) -->
+  <div id="haulReviewModal" class="fixed inset-0 z-50 bg-slate-950/90 hidden flex items-end sm:items-center justify-center" role="dialog" aria-label="Review haul scan">
+    <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl flex flex-col" style="max-height:92vh">
+      <div class="px-4 pt-4 pb-2">
+        <h3 class="text-lg font-extrabold text-white">Review your haul</h3>
+        <p class="text-sm text-slate-400">Fix any names or prices, untick anything you don't want, then add.</p>
+      </div>
+      <div id="haulReviewList" class="flex-1 overflow-y-auto px-4 py-2 space-y-3"></div>
+      <div class="flex items-center gap-3 p-4 border-t border-slate-800" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px))">
+        <button type="button" id="haulReviewCancel" class="px-5 min-h-[48px] rounded-xl bg-slate-800 text-slate-200 border border-slate-700 font-semibold">Discard</button>
+        <button type="button" id="haulReviewAdd" class="flex-1 min-h-[48px] rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-base">Add items</button>
+      </div>
+    </div>
+  </div>
   <div id="actionSheet" class="fixed inset-0 z-[55] hidden flex items-end justify-center bg-black/60" role="dialog" aria-label="Quick add">
     <div id="actionSheetPanel" class="w-full max-w-md bg-slate-900 rounded-t-3xl border-t border-slate-700 p-4 space-y-2.5" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px))">
       <div class="w-10 h-1 rounded-full bg-slate-600 mx-auto mb-2"></div>

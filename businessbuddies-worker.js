@@ -422,14 +422,20 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
       "title": "Concise 3-7 word item title with brand if visible",
       "suggestedPrice": 0.00,
       "platform": "One of: Facebook Marketplace | eBay | OfferUp | Mercari",
-      "conditionNotes": "Brief 1-sentence note"
+      "conditionNotes": "Brief 1-sentence note",
+      "box": [ymin, xmin, ymax, xmax]
     }
   ]
-}`;
+}
+"box" is a tight bounding box around that one item in the photo, as four integers from 0 to 1000 (fractions of the image height and width, origin top-left). Every item needs its own box.`;
     const out = await askGemini(env, { prompt, rawBase64: img.rawBase64, mimeType: img.mimeType, temperature: 0.2, model: testModel(request, env) });
     if (out.response) return out.response;
     await aiCapRecord(env, img.who);
-    return jsonResponse({ ok: true, usage: out.usage, items: Array.isArray(out.parsed.items) ? out.parsed.items : [] });
+    return jsonResponse({ ok: true, usage: out.usage, items: (Array.isArray(out.parsed.items) ? out.parsed.items : []).slice(0, 40).map((it) => {
+      const b = Array.isArray(it && it.box) ? it.box.map((v) => Math.max(0, Math.min(1000, Math.round(Number(v))))) : null;
+      const okBox = b && b.length === 4 && b.every(Number.isFinite) && b[2] - b[0] >= 20 && b[3] - b[1] >= 20;
+      return Object.assign({}, it, { box: okBox ? b : null });
+    }) });
   }
 
   // --- INSTALL TOKENS, TRIAL AND PAID STATUS ---
