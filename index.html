@@ -177,6 +177,50 @@
   </style>
   <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/polyfill.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style id="bbPolish">
+    :root { --bb-pos:#34d399; --bb-neg:#fb7185; --bb-ease:cubic-bezier(.2,.8,.2,1); }
+    @keyframes bbRise { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+    @keyframes bbPulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.45; transform:scale(1.5); } }
+    @keyframes bbPop { 0% { transform:scale(.6); opacity:0; } 60% { transform:scale(1.08); opacity:1; } 100% { transform:scale(1); } }
+    @keyframes bbConfetti { 0% { transform:translate(0,0) rotate(0); opacity:1; } 100% { transform:translate(var(--dx),var(--dy)) rotate(var(--rot)); opacity:0; } }
+    .bb-rise { animation: bbRise .22s var(--bb-ease) both; }
+    .bb-pulse-dot { animation: bbPulse 1.6s ease-in-out infinite; }
+    .bb-pop { animation: bbPop .35s var(--bb-ease) both; }
+    .bb-glow-pos { color: var(--bb-pos) !important; text-shadow: 0 0 22px rgba(52,211,153,.45); }
+    .bb-glow-neg { color: var(--bb-neg) !important; text-shadow: 0 0 22px rgba(251,113,133,.40); }
+    #heroCard.bb-hero-pos { background-image: linear-gradient(135deg, rgba(16,185,129,.14), rgba(15,23,42,0) 55%); border-color: rgba(16,185,129,.35); }
+    #heroCard.bb-hero-neg { background-image: linear-gradient(135deg, rgba(244,63,94,.14), rgba(15,23,42,0) 55%); border-color: rgba(244,63,94,.35); }
+    .bb-chip { display:inline-flex; align-items:center; gap:6px; padding:2px 9px; border-radius:9999px; font-size:11px; font-weight:700; letter-spacing:.02em; border:1px solid transparent; white-space:nowrap; }
+    .bb-chip i { width:7px; height:7px; border-radius:9999px; display:inline-block; background:currentColor; }
+    .bb-chip-active { background:rgba(56,189,248,.14); color:#7dd3fc; border-color:rgba(56,189,248,.30); }
+    .bb-chip-sold { background:rgba(52,211,153,.14); color:#6ee7b7; border-color:rgba(52,211,153,.30); }
+    .bb-chip-aging { background:rgba(251,191,36,.14); color:#fcd34d; border-color:rgba(251,191,36,.35); }
+    .bb-chip-old { background:rgba(251,113,133,.14); color:#fda4af; border-color:rgba(251,113,133,.35); }
+    .bb-avatar { display:inline-flex; align-items:center; justify-content:center; border-radius:9999px; font-weight:800; color:#0f172a; flex-shrink:0; }
+    .bb-bar { height:8px; border-radius:9999px; background:rgba(148,163,184,.22); overflow:hidden; }
+    .bb-bar > span { display:block; height:100%; border-radius:9999px; background:linear-gradient(90deg,#34d399,#38bdf8); transition:width .6s var(--bb-ease); }
+    .bb-confetti-bit { position:fixed; width:9px; height:14px; border-radius:2px; pointer-events:none; z-index:80; animation: bbConfetti .9s ease-out forwards; }
+    .bb-nav-center { position:relative; width:58px; height:58px; margin-top:-22px; border-radius:9999px; background:linear-gradient(135deg,#0ea5e9,#10b981); color:#fff; box-shadow:0 8px 22px rgba(14,165,233,.45); display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:transform .15s var(--bb-ease); }
+    .bb-nav-center:active { transform:scale(.93); }
+    .bb-sheet-btn { width:100%; display:flex; align-items:center; gap:14px; min-height:60px; padding:0 16px; border-radius:16px; background:rgba(30,41,59,.9); border:1px solid rgba(148,163,184,.18); color:#f1f5f9; font-weight:700; font-size:16px; text-align:left; transition:background .15s; }
+    .bb-sheet-btn:hover { background:rgba(51,65,85,.9); }
+    .bb-sheet-ico { width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center; background:rgba(56,189,248,.16); color:#7dd3fc; flex-shrink:0; }
+    .bb-empty-art { width:96px; height:96px; margin:0 auto 12px; }
+    @media (prefers-reduced-motion: reduce) { .bb-rise,.bb-pulse-dot,.bb-pop { animation:none !important; } .bb-confetti-bit { display:none; } .bb-bar > span { transition:none; } }
+    body.light-mode .bb-glow-pos { color:#047857 !important; text-shadow:none; }
+    body.light-mode .bb-glow-neg { color:#be123c !important; text-shadow:none; }
+    body.light-mode #heroCard.bb-hero-pos { background-image: linear-gradient(135deg, rgba(16,185,129,.14), rgba(255,255,255,0) 60%); }
+    body.light-mode #heroCard.bb-hero-neg { background-image: linear-gradient(135deg, rgba(244,63,94,.12), rgba(255,255,255,0) 60%); }
+    body.light-mode .bb-chip-active { background:#e0f2fe; color:#075985; border-color:#7dd3fc; }
+    body.light-mode .bb-chip-sold { background:#d1fae5; color:#047857; border-color:#6ee7b7; }
+    body.light-mode .bb-chip-aging { background:#fef3c7; color:#92400e; border-color:#fcd34d; }
+    body.light-mode .bb-chip-old { background:#ffe4e6; color:#9f1239; border-color:#fda4af; }
+    body.light-mode .bb-sheet-btn { background:#ffffff; color:#0f172a; border-color:#cbd5e1; }
+    body.light-mode .bb-sheet-btn:hover { background:#f1f5f9; }
+    body.light-mode .bb-sheet-ico { background:#e0f2fe; color:#075985; }
+    body.light-mode .bb-bar { background:#e2e8f0; }
+    body.light-mode #actionSheetPanel { background:#f8fafc; }
+  </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-sky-500 selection:text-slate-950 pb-28">
 
@@ -235,6 +279,10 @@
         </span>
         <span id="heroChevron" class="text-slate-400 transition-transform"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M19 9l-7 7-7-7"></path></svg></span>
       </button>
+      <div id="compactRecover" class="hidden px-3.5 pb-2.5 -mt-1">
+        <div class="text-xs font-semibold text-slate-300 mb-1 rec-label"></div>
+        <div class="bb-bar"><span style="width:0%"></span></div>
+      </div>
       <div id="heroDetails" class="hidden max-h-[70vh] overflow-y-auto p-4 relative">
 
       <!-- Glow ambient -->
@@ -337,6 +385,9 @@
         </span>
         <span class="text-[11px] font-semibold">Expenses</span>
       </button>
+      <div class="flex items-start justify-center w-[72px] shrink-0">
+        <button id="navCenterBtn" type="button" aria-label="Quick add" class="bb-nav-center"><svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
       <button id="tabLedgerBtn" type="button" aria-label="Split Ledger" class="tab-btn flex-1 min-w-0 min-h-[56px] flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-slate-200 transition">
         <span class="tab-ico relative w-14 h-7 rounded-full flex items-center justify-center transition">
           <svg class="w-[22px] h-[22px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 5h16v14H4z"></path><path d="M4 10h16M10 10v9"></path></svg>
@@ -400,7 +451,7 @@
 
       <!-- Empty State -->
       <div id="emptyInventoryState" class="hidden text-center py-12 px-4 rounded-2xl border border-dashed border-slate-800 bg-slate-900/40">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-800/80 flex items-center justify-center text-2xl mb-3">Item</div>
+        <svg class="bb-empty-art text-sky-400/80" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M48 14l32 17-32 17-32-17z" fill="rgba(56,189,248,.12)"/><path d="M16 31v34l32 17 32-17V31"/><path d="M48 48v34"/><circle cx="76" cy="20" r="3" fill="currentColor"/><circle cx="20" cy="18" r="2" fill="currentColor"/></svg>
         <h3 id="emptyTitle" class="text-sm font-semibold text-white">No items found in this view</h3>
         <p id="emptyHint" class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Take photos of items found in storage units, garage sales, or thrift hauls and set your target prices.</p>
         <button id="emptyStateAddBtn" class="mt-4 px-3.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-semibold hover:bg-sky-500/30 transition">
@@ -436,7 +487,7 @@
 
       <!-- Empty State -->
       <div id="emptyExpensesState" class="hidden text-center py-12 px-4 rounded-2xl border border-dashed border-slate-800 bg-slate-900/40">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-800/80 flex items-center justify-center text-2xl mb-3">Receipt</div>
+        <svg class="bb-empty-art text-indigo-300/80" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M26 12h44v72l-11-7-11 7-11-7-11 7z" fill="rgba(129,140,248,.12)"/><path d="M36 30h24M36 44h24M36 58h14"/><circle cx="74" cy="18" r="3" fill="currentColor"/></svg>
         <h3 class="text-sm font-semibold text-white">No expenses logged yet</h3>
         <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Log unit bid costs, U-Haul rentals, gas, packing bins, and platform fees.</p>
       </div>
@@ -1275,6 +1326,44 @@
     // Record ids are random so two phones can never make the same one.
     const newId = (prefix) => prefix + '_' + ((window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, '').slice(0, 16) : (Date.now().toString(36) + Math.random().toString(36).slice(2, 10)));
     const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const PCOLORS = { emerald: '#34d399', indigo: '#818cf8', amber: '#fbbf24', cyan: '#22d3ee', rose: '#fb7185' };
+    const pHex = (p) => PCOLORS[(p && p.color) || ''] || PCOLORS.emerald;
+    const avatarHtml = (p, size = 22) => `<span class="bb-avatar" style="width:${size}px;height:${size}px;background:${pHex(p)};font-size:${Math.round(size * 0.5)}px" aria-hidden="true">${esc(((p && p.name) || '?').charAt(0).toUpperCase())}</span>`;
+    const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+    const bbConfetti = (x, y) => {
+      if (reducedMotion()) return;
+      const colors = ['#34d399', '#38bdf8', '#fbbf24', '#fb7185', '#818cf8'];
+      const cx = x == null ? window.innerWidth / 2 : x, cy = y == null ? window.innerHeight * 0.35 : y;
+      for (let i = 0; i < 26; i++) {
+        const b = document.createElement('span');
+        b.className = 'bb-confetti-bit';
+        const ang = Math.random() * Math.PI * 2, dist = 70 + Math.random() * 130;
+        b.style.left = cx + 'px'; b.style.top = cy + 'px';
+        b.style.background = colors[i % colors.length];
+        b.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+        b.style.setProperty('--dy', (Math.sin(ang) * dist + 60) + 'px');
+        b.style.setProperty('--rot', (Math.random() * 540 - 270) + 'deg');
+        document.body.appendChild(b);
+        setTimeout(() => b.remove(), 1000);
+      }
+    };
+    const bbCountUp = (el, to, fmt) => {
+      if (!el) return;
+      const from = Number(el.dataset.v);
+      el.dataset.v = String(to);
+      if (reducedMotion() || !isFinite(from) || from === to) { el.textContent = fmt(to); return; }
+      const t0 = performance.now(), dur = 450;
+      const tick = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e); if (k < 1) requestAnimationFrame(tick); else el.textContent = fmt(to); };
+      requestAnimationFrame(tick);
+    };
+    const ICO = {
+      receipt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
+      box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>',
+      camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+      scan: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><path d="M7 12h10"/></svg>',
+      plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5"><path d="M12 5v14M5 12h14"/></svg>'
+    };
 
     // ---- Partner sync helpers ----
     const cloneJson = (o) => JSON.parse(JSON.stringify(o));
@@ -2575,7 +2664,7 @@
             this.saveState();
             this.markSoldModal.classList.add('hidden');
             this.renderAll();
-            this.showToast(`Sold${n > 1 ? ' ' + n + ' for' : ' for'} $${item.soldPrice.toFixed(2)}! Profit pot updated.`);
+            bbConfetti(); this.showToast(`Sold${n > 1 ? ' ' + n + ' for' : ' for'} $${item.soldPrice.toFixed(2)}! Profit pot updated.`);
           }
         });
 
@@ -2584,6 +2673,21 @@
           this.openEditExpenseModal(null);
         };
         this.openAddExpenseModalBtn.addEventListener('click', openExpenseModal);
+        { const sh = document.getElementById('actionSheet'), nb = document.getElementById('navCenterBtn');
+          const closeSh = () => sh.classList.add('hidden');
+          if (nb) nb.addEventListener('click', () => sh.classList.remove('hidden'));
+          document.getElementById('actionSheetCancel').addEventListener('click', closeSh);
+          sh.addEventListener('click', (e) => { if (e.target === sh) closeSh(); });
+          sh.querySelectorAll('.bb-sheet-btn').forEach(b => b.addEventListener('click', () => {
+            closeSh();
+            const act = b.dataset.act;
+            setTimeout(() => {
+              if (act === 'item') this.openAddItemModalBtn.click();
+              else if (act === 'expense') this.openAddExpenseModalBtn.click();
+              else if (act === 'receipt') document.getElementById('expScanLabel').click();
+              else if (act === 'haul') document.getElementById('batchHaulLabel').click();
+            }, 60);
+          })); }
         { const pv = document.getElementById('photoViewModal');
           const closePv = () => { pv.classList.add('hidden'); document.getElementById('photoViewImg').src = ''; };
           document.getElementById('photoViewClose').addEventListener('click', closePv);
@@ -4204,7 +4308,14 @@
 
         const pillOff = "px-3 min-h-[40px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[13px] font-semibold transition";
         const pillOn = "px-3 min-h-[40px] rounded-lg bg-indigo-600 text-white border border-indigo-400 text-[13px] font-semibold transition";
-        const markPill = (key) => this.expQuickSplitBar.querySelectorAll('button').forEach(b => { b.className = (key && b.dataset.pill === key) ? pillOn : pillOff; });
+        const markPill = (key) => this.expQuickSplitBar.querySelectorAll('button').forEach(b => {
+          const on = key && b.dataset.pill === key;
+          b.className = on ? pillOn : pillOff;
+          const pt = project.partners.find(q => q.id === b.dataset.pill);
+          b.style.background = on && pt ? pHex(pt) : '';
+          b.style.color = on && pt ? '#0f172a' : '';
+          b.style.borderColor = on && pt ? pHex(pt) : '';
+        });
         this.clearPillHighlight = () => markPill(null);
         const setSinglePayer = (targetId) => {
           const total = Math.round((parseFloat(this.expInputAmount.value) || 0) * 100) / 100;
@@ -5175,7 +5286,7 @@
 
         this.elHeroGrossSales.textContent = `$${math.grossSales.toFixed(2)}`;
         this.elHeroTotalExpenses.textContent = `$${math.totalExpenses.toFixed(2)}`;
-        this.elHeroNetProfit.textContent = `$${math.netProfit.toFixed(2)}`;
+        bbCountUp(this.elHeroNetProfit, math.netProfit, (v) => (v < 0 ? '-' : '') + '$' + Math.abs(v).toFixed(2));
 
         if (this.breakevenStatusText && this.breakevenBarFill) {
           if (math.totalExpenses <= 0) {
@@ -5194,11 +5305,11 @@
         }
 
         if (math.netProfit >= 0) {
-          this.elHeroNetProfit.className = 'text-3xl sm:text-4xl font-extrabold text-sky-400 mono tracking-tight';
+          this.elHeroNetProfit.className = 'text-3xl sm:text-4xl font-extrabold mono tracking-tight bb-glow-pos';
           this.elHeroProfitBadge.textContent = 'Profitable';
           this.elHeroProfitBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30';
         } else {
-          this.elHeroNetProfit.className = 'text-3xl sm:text-4xl font-extrabold text-rose-400 mono tracking-tight';
+          this.elHeroNetProfit.className = 'text-3xl sm:text-4xl font-extrabold mono tracking-tight bb-glow-neg';
           this.elHeroProfitBadge.textContent = 'In The Red';
           this.elHeroProfitBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
         }
@@ -5229,8 +5340,25 @@
         const compactNet = document.getElementById('compactNetProfit');
         const compactSet = document.getElementById('compactSettlement');
         if (compactNet) {
-          compactNet.textContent = `${math.netProfit < 0 ? '-' : ''}$${Math.abs(math.netProfit).toFixed(2)}`;
-          compactNet.className = `text-xl font-extrabold mono leading-tight ${math.netProfit >= 0 ? 'text-sky-400' : 'text-rose-400'}`;
+          bbCountUp(compactNet, math.netProfit, (v) => (v < 0 ? '-' : '') + '$' + Math.abs(v).toFixed(2));
+          compactNet.className = `text-2xl font-extrabold mono leading-tight ${math.netProfit >= 0 ? 'bb-glow-pos' : 'bb-glow-neg'}`;
+          const hc = document.getElementById('heroCard');
+          if (hc) { hc.classList.toggle('bb-hero-pos', math.netProfit > 0); hc.classList.toggle('bb-hero-neg', math.netProfit < 0); }
+          // recovery progress
+          const rec = document.getElementById('compactRecover');
+          if (rec) {
+            if (math.totalExpenses > 0) {
+              const pct = Math.max(0, Math.min(100, Math.round(math.grossSales / math.totalExpenses * 100)));
+              rec.classList.remove('hidden');
+              rec.querySelector('.rec-label').textContent = pct >= 100 ? 'Costs recovered, now in profit' : pct + '% of $' + math.totalExpenses.toFixed(2) + ' costs recovered';
+              rec.querySelector('.bb-bar > span').style.width = pct + '%';
+            } else rec.classList.add('hidden');
+          }
+          // squared-up celebration (only when it just happened)
+          const pid = project.id, balancedNow = project.partners.length > 1 && math.status === 'balanced' && math.totalExpenses > 0;
+          if (this._wasUnsettled && this._wasUnsettled[pid] && balancedNow) { bbConfetti(); }
+          this._wasUnsettled = this._wasUnsettled || {};
+          this._wasUnsettled[pid] = math.status === 'unsettled';
         }
         if (compactSet) {
           let txt, cls;
@@ -5348,16 +5476,18 @@
           const holderName = nameOfId(item.heldBy || item.addedBy);
           const tone = isSold ? 'text-emerald-400' : 'text-amber-400';
           const dotTone = isSold ? 'bg-emerald-400' : 'bg-amber-400';
-          const eyebrow = `<div class="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wider ${tone} min-w-0">
-              <span class="w-[7px] h-[7px] rounded-full ${dotTone} shrink-0"></span>
-              <span class="whitespace-nowrap">${esc(isSold ? this.tt().done : this.tt().active)}</span>
-              <span class="text-slate-400 font-semibold normal-case tracking-normal truncate">· ${esc(item.platform || 'General')}</span>
-            </div>`;
+          const age0 = !isSold ? this.daysSince(item.dateAdded) : 0;
+          const chip = isSold
+            ? `<span class="bb-chip bb-chip-sold"><i></i>${esc(this.tt().done)}</span>`
+            : age0 >= 60 ? `<span class="bb-chip bb-chip-old"><i class="bb-pulse-dot"></i>${esc(this.tt().active)} · ${age0}d</span>`
+            : age0 >= 30 ? `<span class="bb-chip bb-chip-aging"><i class="bb-pulse-dot"></i>${esc(this.tt().active)} · ${age0}d</span>`
+            : `<span class="bb-chip bb-chip-active"><i></i>${esc(this.tt().active)}</span>`;
+          const eyebrow = `<div class="flex items-center gap-2 min-w-0">${chip}<span class="text-slate-400 text-xs font-semibold truncate">${esc(item.platform || 'General')}</span></div>`;
           const ageDays = !isSold ? this.daysSince(item.dateAdded) : 0;
           const priceBadge = `<div class="text-right leading-tight">
               <span class="text-base font-bold text-white tabular-nums block">${money(isSold ? item.soldPrice : item.targetPrice * qty)}</span>
               ${qty > 1 && !isSold ? `<span class="text-[10px] text-slate-400 block tabular-nums">${money(item.targetPrice)} ea</span>` : ''}
-              ${ageDays >= 30 ? `<span class="text-[10px] font-bold block tabular-nums ${ageDays >= 60 ? 'text-rose-400' : 'text-amber-400'}">${ageDays} days</span>` : ''}
+              
             </div>`;
 
           const photoHtml = item.photo
@@ -5377,7 +5507,7 @@
               ${isSold ? `<div class="flex items-center justify-between pt-2 pb-1 text-[13px] font-semibold"><span class="text-slate-200">Net added to pot</span><span class="tabular-nums text-emerald-400">+${money(soldNet)}</span></div>` : ''}
             </div>`;
 
-          card.className = 'bg-slate-900/90 rounded-2xl border border-white/[0.08] hover:border-white/15 transition overflow-hidden';
+          card.className = 'bb-rise bg-slate-900/90 rounded-2xl border border-white/[0.08] hover:border-white/15 transition overflow-hidden';
           card.style.boxShadow = 'inset 0 1px 0 rgba(255,255,255,0.06)';
           card.innerHTML = `
             <div class="p-3.5 flex items-start gap-3 cursor-pointer select-none card-header" data-id="${esc(item.id)}">
@@ -5385,7 +5515,7 @@
               <div class="min-w-0 flex-1 space-y-0.5">
                 ${eyebrow}
                 <h4 class="text-[15px] font-semibold text-white leading-snug line-clamp-2" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(item.title)}${qty > 1 ? ` <span class="text-sky-300 font-bold">×${qty}</span>` : ''}</h4>
-                <div class="text-xs text-slate-400">Held by ${esc(holderName)} · ${esc(item.dateAdded)}</div>
+                <div class="text-xs text-slate-400 flex items-center gap-1.5">${avatarHtml(project.partners.find(p => p.id === (item.heldBy || item.addedBy)), 18)}<span class="truncate">${esc(holderName)} · ${esc(item.dateAdded)}</span></div>
               </div>
               <div class="flex flex-col items-end gap-2 shrink-0">
                 ${priceBadge}
@@ -5531,7 +5661,7 @@
         if (item.photo) {
           this.soldItemThumb.innerHTML = `<img src="${esc(item.photo.startsWith('idb:') ? (this.photoCache.get(item.photo.slice(4)) || '') : item.photo)}" data-idb-photo="${esc(item.photo.startsWith('idb:') ? item.photo : '')}" class="w-full h-full object-cover rounded-lg">`;
         } else {
-          this.soldItemThumb.innerHTML = 'Item';
+          this.soldItemThumb.innerHTML = ICO.box;
         }
 
         const soldImg = this.soldItemThumb.querySelector('img[data-idb-photo]');
@@ -5592,17 +5722,18 @@
 
         expenses.forEach(exp => {
           const card = document.createElement('div');
-          card.className = 'bg-slate-900 rounded-xl border border-slate-800 p-3.5 flex items-center justify-between gap-3 shadow-sm';
+          card.className = 'bb-rise bg-slate-900 rounded-2xl border border-slate-800 p-4 flex items-center justify-between gap-3 shadow-sm';
 
+          const pn = (id, name) => { const pt = project.partners.find(q => q.id === id); return `<span class="font-bold" style="color:${pHex(pt)}">${esc(name)}</span>`; };
           let paidSummaryHtml = '';
           if (exp.paidShares && typeof exp.paidShares === 'object') {
             const parts = project.partners
-              .map(p => ({ name: p.name, amt: Number(exp.paidShares[p.id] || 0) }))
+              .map(p => ({ pid: p.id, name: p.name, amt: Number(exp.paidShares[p.id] || 0) }))
               .filter(x => x.amt > 0.005);
             if (parts.length === 1) {
-              paidSummaryHtml = `Paid 100% by <span class="text-indigo-300 font-bold">${esc(parts[0].name)}</span>`;
+              paidSummaryHtml = `Paid 100% by ${pn(parts[0].pid, parts[0].name)}`;
             } else if (parts.length > 1) {
-              paidSummaryHtml = parts.map(x => `<span class="text-indigo-300 font-bold">${esc(x.name)}</span> $${x.amt.toFixed(2)}`).join(' · ');
+              paidSummaryHtml = parts.map(x => `${pn(x.pid, x.name)} $${x.amt.toFixed(2)}`).join(' · ');
             } else {
               paidSummaryHtml = 'Unallocated';
             }
@@ -5611,21 +5742,21 @@
             const payerName = exp.paidBy === 'split_all' ? 'All Partners (Split Evenly)' : (payer ? payer.name : 'Partner');
             paidSummaryHtml = exp.paidBy === 'split_all'
               ? 'Shared expense — <span class="text-indigo-300 font-bold">Split evenly</span>'
-              : `Paid 100% by <span class="text-indigo-300 font-bold">${esc(payerName)}</span>`;
+              : `Paid 100% by ${pn(exp.paidBy, payerName)}`;
           }
 
           card.innerHTML = `
             <div class="flex items-center gap-3 min-w-0">
               ${exp.receiptPhoto
                 ? `<button type="button" class="view-receipt-btn w-11 h-11 rounded-lg overflow-hidden border border-indigo-500/40 bg-slate-800 shrink-0" aria-label="View receipt photo for ${esc(exp.title)}"><img data-rcpt="${esc(exp.receiptPhoto)}" src="${esc(exp.receiptPhoto.startsWith('idb:') ? (this.photoCache.get(exp.receiptPhoto.slice(4)) || '') : exp.receiptPhoto)}" alt="" class="w-full h-full object-cover"></button>`
-                : `<div class="w-11 h-11 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center text-[11px] font-bold shrink-0">EXP</div>`}
+                : `<div class="w-11 h-11 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0">${ICO.receipt}</div>`}
               <div class="min-w-0">
                 <div class="flex items-center gap-2 mb-0.5">
                   <span class="text-[10px] text-slate-500">${esc(exp.date)}</span>
                   ${exp.receiptPhoto ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-indigo-300">Receipt</span>' : ''}
                 </div>
                 <h4 class="text-sm font-bold text-white truncate">${esc(exp.title)}</h4>
-                <div class="text-[10px] text-slate-400 mt-0.5">
+                <div class="text-xs text-slate-400 mt-0.5">
                   ${paidSummaryHtml}
                 </div>
               </div>
@@ -5902,6 +6033,7 @@
               ${big('Expenses', sm0(math.totalExpenses), 'text-white')}
               ${big(math.netProfit < 0 ? 'Loss' : 'Profit', sm0(math.netProfit), math.netProfit < 0 ? 'text-rose-300' : 'text-emerald-300')}
             </div>
+            ${math.totalExpenses > 0 ? (() => { const pct = Math.max(0, Math.min(100, Math.round(math.grossSales / math.totalExpenses * 100))); return `<div class="rounded-2xl bg-slate-950 border border-slate-800 p-4"><div class="flex items-center justify-between mb-2"><span class="text-sm font-semibold text-slate-200">Costs recovered</span><span class="mono font-bold text-lg ${pct >= 100 ? 'bb-glow-pos' : 'text-white'}">${pct}%</span></div><div class="bb-bar"><span style="width:${pct}%"></span></div><div class="text-xs text-slate-400 mt-2">${sm0(math.grossSales)} back of ${sm0(math.totalExpenses)} spent</div></div>`; })() : ''}
             <div class="rounded-2xl bg-slate-950 border border-slate-800 px-4 py-2"><div class="text-xs text-slate-400 font-semibold pt-1">To settle up</div><div class="divide-y divide-slate-800/80">${pays}</div></div>`;
         }
         this.renderInsights(project);
@@ -5920,7 +6052,7 @@
           const lr = (label, val, cls = 'text-slate-100') => `<div class="flex items-center justify-between gap-3 py-2"><span class="text-slate-400">${label}</span><span class="mono font-semibold ${cls}">${val}</span></div>`;
           card.innerHTML = `
             <div class="flex items-center justify-between gap-2 pb-2">
-              <span class="font-bold text-white text-base truncate">${esc(stat.name)} <span class="text-slate-500 font-semibold text-sm">${esc(stat.split)}%</span></span>
+              <span class="font-bold text-white text-base truncate flex items-center gap-2">${avatarHtml(project.partners.find(q => q.id === stat.id), 26)}${esc(stat.name)} <span class="text-slate-500 font-semibold text-sm">${esc(stat.split)}%</span></span>
               ${netBadge}
             </div>
             <div class="text-sm divide-y divide-slate-800/80 border-t border-slate-800/80">
@@ -6188,6 +6320,16 @@
   </div>
 
   <!-- AI TEST LOG (hidden until opened with #aitest) -->
+  <div id="actionSheet" class="fixed inset-0 z-[55] hidden flex items-end justify-center bg-black/60" role="dialog" aria-label="Quick add">
+    <div id="actionSheetPanel" class="w-full max-w-md bg-slate-900 rounded-t-3xl border-t border-slate-700 p-4 space-y-2.5" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px))">
+      <div class="w-10 h-1 rounded-full bg-slate-600 mx-auto mb-2"></div>
+      <button type="button" class="bb-sheet-btn" data-act="item"><span class="bb-sheet-ico"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Add item</button>
+      <button type="button" class="bb-sheet-btn" data-act="receipt"><span class="bb-sheet-ico"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg></span>Scan receipt or invoice</button>
+      <button type="button" class="bb-sheet-btn" data-act="haul"><span class="bb-sheet-ico"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/><path d="M7 12h10"/></svg></span>Batch haul scan</button>
+      <button type="button" class="bb-sheet-btn" data-act="expense"><span class="bb-sheet-ico"><svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>Log expense by hand</button>
+      <button type="button" id="actionSheetCancel" class="w-full min-h-[52px] rounded-2xl text-slate-300 font-semibold text-base">Cancel</button>
+    </div>
+  </div>
   <div id="photoViewModal" class="fixed inset-0 z-[60] bg-black/90 hidden flex flex-col items-center justify-center p-3">
     <button type="button" id="photoViewClose" class="absolute top-3 right-3 min-h-[44px] px-4 rounded-full bg-white/15 text-white text-sm font-semibold">Close</button>
     <img id="photoViewImg" src="" alt="Receipt photo" class="max-w-full max-h-[85vh] object-contain rounded-lg">
