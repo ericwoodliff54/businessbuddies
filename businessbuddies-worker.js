@@ -624,7 +624,10 @@ function reviewPush(room, next, author) {
     const pp = prevP.get(id);
     if (!pp || id === author) continue;
     if (np.name !== pp.name && !isOwner) fail(`You cannot rename ${clip(pp.name)}.`, 'partners');
+    // The owner may fill in payment handles for a partner who has not joined yet; once they join, only they can change them.
+    const preJoinOwnerEdit = isOwner && !(room.members && room.members[id]);
     for (const f of PAYMENT_FIELDS) {
+      if (preJoinOwnerEdit) continue;
       if ((np[f] || '') !== (pp[f] || '')) fail(`Only ${clip(pp.name)} can change their own payment handle.`, 'partners');
     }
   }

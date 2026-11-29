@@ -6473,9 +6473,11 @@
         // On a shared project only a partner can change their own payment handles, and only the owner can rename others.
         const proj = this.getActiveProject();
         const sharedNow = isSharedMember(proj);
+        const joined = !!(partner && sharedNow && proj.sync.members && proj.sync.members[partner.id] && proj.sync.members[partner.id].claimed);
         const isMe = !partner || !sharedNow || partner.id === proj.sync.memberId;
+        const ownerPreJoin = !!partner && sharedNow && proj.sync.ownerId === proj.sync.memberId && !joined;
         const owner = !sharedNow || proj.sync.ownerId === proj.sync.memberId;
-        [this.partnerInputVenmo, this.partnerInputCashApp, this.partnerInputZelle, this.partnerInputPaypal].forEach(i => { if (i) i.disabled = sharedNow && !isMe; });
+        [this.partnerInputVenmo, this.partnerInputCashApp, this.partnerInputZelle, this.partnerInputPaypal].forEach(i => { if (i) i.disabled = sharedNow && !isMe && !ownerPreJoin; });
         [this.partnerInputName, this.partnerInputColor].forEach(i => { if (i) i.disabled = sharedNow && !isMe && !owner; });
       }
 
