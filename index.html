@@ -1244,28 +1244,6 @@
           <p class="text-xs text-slate-400 mt-0.5">Built for reselling partners, storage-unit buyers, and flea-market teams.</p>
         </div>
 
-  <!-- AI TEST LOG (hidden until opened with #aitest) -->
-  <div id="aiLogModal" class="fixed inset-0 z-50 bg-slate-950/90 hidden flex items-start justify-center p-3 overflow-y-auto">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-4 shadow-2xl space-y-3 my-4 text-xs text-slate-300">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-white">AI test log</h3>
-        <button type="button" id="aiLogCloseBtn" class="min-h-[40px] px-3 text-slate-400 hover:text-white">Close</button>
-      </div>
-      <p class="text-slate-400">Every AI call on this phone is listed here. Mark each answer right or wrong, then copy the report and send it for real cost and accuracy numbers. Nothing here leaves this phone unless you share it.</p>
-      <div class="flex gap-2">
-        <input id="aiLogModel" type="text" placeholder="Model for next scans (blank = default)" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white placeholder-slate-500">
-        <button type="button" id="aiLogModelSave" class="px-3 min-h-[40px] rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-semibold">Set</button>
-      </div>
-      <div id="aiLogStats" class="rounded-xl bg-slate-950/60 border border-white/5 p-2.5 leading-relaxed"></div>
-      <div class="flex flex-wrap gap-2">
-        <button type="button" id="aiLogCopyBtn" class="px-3 min-h-[40px] rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">Copy report</button>
-        <button type="button" id="aiLogDownloadBtn" class="px-3 min-h-[40px] rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-semibold">Download report</button>
-        <button type="button" id="aiLogClearBtn" class="px-3 min-h-[40px] rounded-lg text-rose-400/90 hover:text-rose-300 font-semibold">Clear log</button>
-      </div>
-      <div id="aiLogList" class="space-y-2"></div>
-    </div>
-  </div>
-
   <script>
     // --- DEFAULT INITIAL STATE & SAMPLE DATA ---
     const STORAGE_KEY = 'businessbuddies_state_v1';
@@ -6108,6 +6086,28 @@
       <p class="text-[10px] text-slate-500 leading-relaxed">
         Personal record-keeping tool only. BusinessBuddies does not process payments or provide tax, legal, or financial advice.
       </p>
+    </div>
+  </div>
+
+  <!-- AI TEST LOG (hidden until opened with #aitest) -->
+  <div id="aiLogModal" class="fixed inset-0 z-50 bg-slate-950/90 hidden flex items-start justify-center p-3 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-4 shadow-2xl space-y-3 my-4 text-xs text-slate-300">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">AI test log</h3>
+        <button type="button" id="aiLogCloseBtn" class="min-h-[40px] px-3 text-slate-400 hover:text-white">Close</button>
+      </div>
+      <p class="text-slate-400">Every AI call on this phone is listed here. Mark each answer right or wrong, then copy the report and send it for real cost and accuracy numbers. Nothing here leaves this phone unless you share it.</p>
+      <div class="flex gap-2">
+        <input id="aiLogModel" type="text" placeholder="Model for next scans (blank = default)" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white placeholder-slate-500">
+        <button type="button" id="aiLogModelSave" class="px-3 min-h-[40px] rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-semibold">Set</button>
+      </div>
+      <div id="aiLogStats" class="rounded-xl bg-slate-950/60 border border-white/5 p-2.5 leading-relaxed"></div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="aiLogCopyBtn" class="px-3 min-h-[40px] rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">Copy report</button>
+        <button type="button" id="aiLogDownloadBtn" class="px-3 min-h-[40px] rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-semibold">Download report</button>
+        <button type="button" id="aiLogClearBtn" class="px-3 min-h-[40px] rounded-lg text-rose-400/90 hover:text-rose-300 font-semibold">Clear log</button>
+      </div>
+      <div id="aiLogList" class="space-y-2"></div>
     </div>
   </div>
 
