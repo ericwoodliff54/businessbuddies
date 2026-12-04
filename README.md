@@ -10,7 +10,8 @@ A mobile-friendly project ledger and inventory tracking app for partners who fli
 |---|---|
 | `index.html` | The whole app |
 | `sw.js` | Offline support (also saves the Tailwind, font and QR files after the first online launch) |
-| `manifest.json`, icons, `logo.jpg` | Install-to-home-screen files |
+| `manifest.json`, icons, `favicon.svg`, `logo.jpg` | Install-to-home-screen files |
+| `deild-mark.svg`, `deild-logo-light.svg`, `deild-logo-dark.svg` | Master vector logo files (mark only, and full lockup for light and dark backgrounds) |
 | `businessbuddies-worker.js` | The Cloudflare Worker: AI scans, barcode lookup, partner sync, trial and subscription checks |
 | `wrangler.example.toml` | Example worker config (KV, Durable Object, secrets list) |
 

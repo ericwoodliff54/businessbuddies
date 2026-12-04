@@ -1,4 +1,4 @@
-const CACHE_NAME = 'businessbuddies-v67';
+const CACHE_NAME = 'deild-v68';
 const ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,10 @@ const ASSETS = [
   './icon-maskable-192.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
-  './logo.jpg'
+  './logo.jpg',
+  './favicon.svg',
+  './favicon-32.png',
+  './deild-mark.svg'
 ];
 
 // Files the app loads from other websites. They are saved the first time the phone is online so the app also opens offline.
