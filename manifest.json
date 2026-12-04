@@ -4,8 +4,8 @@
   "description": "Clear splits. Shared growth. Track inventory, expenses and profit splits with your partners.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#020617",
-  "theme_color": "#0f172a",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "./icon-192.png",
