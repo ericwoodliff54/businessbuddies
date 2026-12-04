@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-280 -280 560 560" width="560" height="560"><title>deild</title><defs><clipPath id="mo"><circle r="280"/></clipPath>
+<clipPath id="mt"><circle cx="-138.56" cy="-80.00" r="240"/></clipPath>
+<clipPath id="mb"><circle cx="138.56" cy="-80.00" r="240"/></clipPath></defs><g clip-path="url(#mo)">
+<circle r="280" fill="#507B8F"/>
+<circle cx="-138.56" cy="-80.00" r="240" fill="#3DA5A3"/>
+<circle cx="138.56" cy="-80.00" r="240" fill="#68809A"/>
+<circle cx="0.00" cy="160.00" r="240" fill="#E3B661"/>
+<g clip-path="url(#mt)"><circle cx="138.56" cy="-80.00" r="240" fill="#507B8F"/><circle cx="0.00" cy="160.00" r="240" fill="#83A887"/></g>
+<g clip-path="url(#mb)"><circle cx="0.00" cy="160.00" r="240" fill="#CFA252"/></g>
+<g clip-path="url(#mt)"><g clip-path="url(#mb)"><circle cx="0.00" cy="160.00" r="240" fill="#9E976D"/></g></g>
+</g></svg>
