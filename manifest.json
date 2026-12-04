@@ -1,7 +1,7 @@
 {
-  "name": "Business Buddies",
-  "short_name": "BusinessBuddies",
-  "description": "Multi Partner Side Hustle Manager",
+  "name": "deild",
+  "short_name": "deild",
+  "description": "Clear splits. Shared growth. Track inventory, expenses and profit splits with your partners.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#020617",

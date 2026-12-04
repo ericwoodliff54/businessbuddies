@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Business Buddies • Multi Partner Side Hustle Manager</title>
+  <title>deild • Clear Splits. Shared Growth.</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -562,8 +562,8 @@
 
         <!-- Record-Keeping & Legal Disclaimer -->
         <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-400 leading-relaxed">
-          <strong class="text-slate-300">Record-Keeping Notice:</strong> BusinessBuddies is a personal cost-splitting and inventory calculator operated by Twin Ravens Digital LLC. It does not process payments, hold funds, or provide tax, legal, or accounting advice. Always verify AI receipt scans against original receipts.
-          <a href="https://twinravensdigital.com/businessbuddies-privacy.html" target="_blank" rel="noopener" class="text-sky-400 underline ml-1">Privacy Policy</a>
+          <strong class="text-slate-300">Record-Keeping Notice:</strong> deild is a personal cost-splitting and inventory calculator operated by Twin Ravens Digital LLC. It does not process payments, hold funds, or provide tax, legal, or accounting advice. Always verify AI receipt scans against original receipts.
+          <a href="https://twinravensdigital.com/deild-privacy.html" target="_blank" rel="noopener" class="text-sky-400 underline ml-1">Privacy Policy</a>
         </div>
 
         <!-- Historical Settlement Log -->
@@ -643,7 +643,7 @@
         <div id="joinSyncScannerBox" class="hidden rounded-xl overflow-hidden border border-indigo-500/40 bg-black relative">
           <video id="joinSyncVideo" playsinline muted class="w-full h-48 object-cover"></video>
           <div class="flex items-center justify-between px-3 py-1.5 bg-slate-900/90 text-[11px] text-slate-300">
-            <span>Point camera at partner's BusinessBuddies QR...</span>
+            <span>Point camera at partner's deild QR...</span>
             <button type="button" id="stopJoinSyncScannerBtn" class="text-rose-400 font-semibold">Stop</button>
           </div>
         </div>
@@ -1138,8 +1138,8 @@
           <button type="button" id="deleteMyDataBtn" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-rose-500/50 bg-rose-500/10 text-rose-400 shrink-0">Delete</button>
         </div>
         <div class="flex items-center justify-center gap-4 pt-1 text-[11px]">
-          <a href="https://twinravensdigital.com/businessbuddies-privacy.html" target="_blank" rel="noopener" class="text-sky-400 underline">Privacy Policy</a>
-          <a href="https://twinravensdigital.com/businessbuddies-privacy.html#terms" target="_blank" rel="noopener" class="text-sky-400 underline">Terms of Use</a>
+          <a href="https://twinravensdigital.com/deild-privacy.html" target="_blank" rel="noopener" class="text-sky-400 underline">Privacy Policy</a>
+          <a href="https://twinravensdigital.com/deild-privacy.html#terms" target="_blank" rel="noopener" class="text-sky-400 underline">Terms of Use</a>
         </div>
       </div>
 
@@ -1337,7 +1337,7 @@
     <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">BusinessBuddies Pro</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">deild Pro</span>
           <h3 class="text-lg font-extrabold text-white mt-1.5">Sync & Automate Your Hustle</h3>
           <p class="text-xs text-slate-400 mt-0.5">Built for reselling partners, storage-unit buyers, and flea-market teams.</p>
         </div>
@@ -2188,7 +2188,7 @@
       deleteMyData() {
         this.showConfirm('Delete all my data?', 'This erases every project, item, expense, photo and your profile from this phone. It cannot be undone. Projects you share with partners stay on your partners\' phones. Export a CSV first if you want a copy.', () => {
           setTimeout(() => {
-            this.showConfirm('Really delete everything?', 'Last chance. All Business Buddies data on this phone will be erased now.', async () => {
+            this.showConfirm('Really delete everything?', 'Last chance. All deild data on this phone will be erased now.', async () => {
               // Keep only the trial clock, paid flag and anonymous install id so deleting data cannot reset a trial or the AI usage count.
               const shared = (this.state.projects || []).filter(pr => pr.sync && pr.sync.memberId && !pr.sync.revoked);
               if (shared.length) { this.showToast('Removing you from shared projects...'); await Promise.all(shared.map(pr => this.leaveSharedProject(pr, 5000))); }
@@ -2920,7 +2920,7 @@
         });
         if (shareInviteBtn) shareInviteBtn.addEventListener('click', () => {
           const t = this.inviteTextLabel.textContent;
-          if (navigator.share) navigator.share({ title: 'BusinessBuddies invite', text: t }).catch(() => {});
+          if (navigator.share) navigator.share({ title: 'deild invite', text: t }).catch(() => {});
           else navigator.clipboard?.writeText(t).then(() => this.showToast('Invite copied'));
         });
         if (closeInviteBtn) closeInviteBtn.addEventListener('click', () => { this.inviteBox.classList.add('hidden'); this.inviteTextLabel.textContent = ''; this.inviteQrContainer.innerHTML = ''; });
@@ -2963,7 +2963,7 @@
         on('aiLogCloseBtn', () => document.getElementById('aiLogModal').classList.add('hidden'));
         on('aiLogModelSave', () => { const v = (document.getElementById('aiLogModel').value || '').trim(); try { if (v) localStorage.setItem('bb_test_model', v); else localStorage.removeItem('bb_test_model'); } catch {} this.showToast(v ? 'Next scans use ' + v : 'Using the default model'); });
         on('aiLogCopyBtn', () => { navigator.clipboard?.writeText(this.aiLogReport()).then(() => this.showToast('Report copied')).catch(() => this.showToast('Copy not supported here. Use Download report.')); });
-        on('aiLogDownloadBtn', () => { const b = new Blob([this.aiLogReport()], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'businessbuddies-ai-report.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+        on('aiLogDownloadBtn', () => { const b = new Blob([this.aiLogReport()], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'deild-ai-report.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
         on('aiLogClearBtn', () => this.showConfirm('Clear the AI test log?', 'This removes the saved calls and marks from this phone.', () => { this.aiLogSave([]); this.renderAiLog(); }, true));
         if (location.hash === '#aitest') setTimeout(() => this.openAiLog(), 600);
         const restoreInput = document.getElementById('restoreBackupInput');
@@ -3316,7 +3316,7 @@
           return partnerName(e.paidBy);
         };
         const rows = [];
-        rows.push(['BusinessBuddies Project Export', project.name, todayLocal()]);
+        rows.push(['deild Project Export', project.name, todayLocal()]);
         rows.push(['Gross Sales (Net of Fees)', math.grossSales.toFixed(2), 'Total Expenses', math.totalExpenses.toFixed(2), 'Net Profit', math.netProfit.toFixed(2)]);
         rows.push([]);
 
@@ -3377,7 +3377,7 @@
         const a = document.createElement('a');
         const safeName = project.name.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '');
         a.href = url;
-        a.download = `BusinessBuddies_${safeName || 'Project'}_${todayLocal()}.csv`;
+        a.download = `deild_${safeName || 'Project'}_${todayLocal()}.csv`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -3818,7 +3818,7 @@
             this.renderAll();
             rendered = true;
             this.triggerFeedback('success');
-            if (fresh.length) this.sendAppNotification('BusinessBuddies', fresh[fresh.length - 1].text);
+            if (fresh.length) this.sendAppNotification('deild', fresh[fresh.length - 1].text);
             if (!silent) this.showToast(`Synced v${data.version} from partner`, '↻');
             if (hasLocalEdits) {
               // Send the merged result back so both phones end up with the same ledger.
@@ -4152,7 +4152,7 @@
           }
           state.projects.forEach((pr) => { if (pr.sync) pr.sync = { code: pr.sync.code, memberId: pr.sync.memberId, ownerId: pr.sync.ownerId }; });
           const out = { format: 'businessbuddies-backup', version: 1, createdAt: new Date().toISOString(), profile: this.getProfile(), state, photos };
-          this.downloadFile(`BusinessBuddies_backup_${todayLocal()}.json`, JSON.stringify(out), 'application/json');
+          this.downloadFile(`deild_backup_${todayLocal()}.json`, JSON.stringify(out), 'application/json');
           this.showToast('Backup saved. Keep the file somewhere safe.');
         } catch (err) {
           this.showToast('Backup failed: ' + err.message, 'Warning');
@@ -4162,9 +4162,9 @@
       async restoreBackupFile(file) {
         if (!file) return;
         let data;
-        try { data = JSON.parse(await file.text()); } catch (e) { this.showToast('That file is not a Business Buddies backup.', 'Warning'); return; }
+        try { data = JSON.parse(await file.text()); } catch (e) { this.showToast('That file is not a deild backup.', 'Warning'); return; }
         if (!data || data.format !== 'businessbuddies-backup' || !data.state || !Array.isArray(data.state.projects) || !data.state.projects.length) {
-          this.showToast('That file is not a Business Buddies backup.', 'Warning');
+          this.showToast('That file is not a deild backup.', 'Warning');
           return;
         }
         const n = data.state.projects.length;
@@ -4685,7 +4685,7 @@
         const sold = project.items.filter(i => i.status === 'sold');
         const unsold = project.items.filter(i => i.status !== 'sold');
         const lines = [
-          `BusinessBuddies Summary: ${project.name}`,
+          `deild Summary: ${project.name}`,
           `Sales (after fees): ${m$(math.grossSales)}`,
           `Total expenses: ${m$(math.totalExpenses)}`,
           `${math.netProfit < 0 ? 'Net loss' : 'Net profit'}: ${m$(math.netProfit)}`,
@@ -5091,7 +5091,7 @@
         const cashAppHandle = (rawPayee.cashapp || '').replace(/^\$/, '');
         const zelleHandle = rawPayee.zelle || '';
         const paypalHandle = (rawPayee.paypal || '').replace(/^@/, '');
-        const note = encodeURIComponent('BusinessBuddies: ' + project.name);
+        const note = encodeURIComponent('deild: ' + project.name);
 
         this.venmoDeepLink.onclick = null;
         if (method === 'Venmo') {
@@ -5393,7 +5393,7 @@
       }
       aiLogReport() {
         const list = this.aiLogLoad();
-        return JSON.stringify({ app: 'BusinessBuddies', createdAt: new Date().toISOString(), testModelHeader: localStorage.getItem('bb_test_model') || '', summary: this.aiLogStats(list), calls: list }, null, 1);
+        return JSON.stringify({ app: 'deild', createdAt: new Date().toISOString(), testModelHeader: localStorage.getItem('bb_test_model') || '', summary: this.aiLogStats(list), calls: list }, null, 1);
       }
       openAiLog() {
         const m = document.getElementById('aiLogModal'); if (!m) return;
@@ -5441,7 +5441,7 @@
         }
         { const t = document.getElementById('planRowTitle'), sub = document.getElementById('planRowSub'), pb = document.getElementById('planRowBtn');
           if (t) {
-            if (status === 'pro') { t.textContent = 'Pro active'; sub.textContent = 'Thanks for supporting Business Buddies'; pb.textContent = 'Manage'; }
+            if (status === 'pro') { t.textContent = 'Pro active'; sub.textContent = 'Thanks for supporting deild'; pb.textContent = 'Manage'; }
             else if (status === 'trial') { t.textContent = `Free trial: ${trialDaysLeft} day${trialDaysLeft === 1 ? '' : 's'} left`; sub.textContent = 'Everything is unlocked during the trial'; pb.textContent = 'View plans'; }
             else { t.textContent = 'Trial ended'; sub.textContent = 'View and export only until you subscribe'; pb.textContent = 'Subscribe'; }
           } }
@@ -6678,7 +6678,7 @@
       try {
         window.app = new AppController();
       } catch (err) {
-        console.error('BusinessBuddies initialization error:', err);
+        console.error('deild initialization error:', err);
       }
     };
     if (document.readyState === 'loading') {
@@ -6710,12 +6710,12 @@
         </button>
         <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
           <button type="button" id="restoreProBtn" class="hover:text-white underline">Restore Purchases</button>
-          <a href="https://twinravensdigital.com/businessbuddies-privacy.html" target="_blank" rel="noopener" class="hover:text-white underline">Privacy & Terms</a>
+          <a href="https://twinravensdigital.com/deild-privacy.html" target="_blank" rel="noopener" class="hover:text-white underline">Privacy & Terms</a>
         </div>
       </div>
 
       <p class="text-[10px] text-slate-500 leading-relaxed">
-        Personal record-keeping tool only. BusinessBuddies does not process payments or provide tax, legal, or financial advice.
+        Personal record-keeping tool only. deild does not process payments or provide tax, legal, or financial advice.
       </p>
     </div>
   </div>

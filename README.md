@@ -1,4 +1,4 @@
-# Business Buddies 🤝
+# deild
 
 **Multi Partner Side Hustle Manager**
 

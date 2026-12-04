@@ -1,5 +1,5 @@
 /**
- * BusinessBuddies Cloudflare Worker
+ * deild Cloudflare Worker (repo and worker keep the internal name businessbuddies)
  * Endpoints:
  *   POST /audit-receipt        -> Gemini Vision receipt OCR (merchant, date, total, category, lineItems)
  *   POST /identify-item        -> Gemini Vision single item identification
@@ -390,7 +390,7 @@ Prices are USD for what the item would realistically sell for used, not retail. 
       .map((h) => `Partner: ${String((h && h.q) || '').slice(0, 300)}\nAssistant: ${String((h && h.a) || '').slice(0, 600)}`).join('\n\n');
     const over = await aiCapCheck(env, who);
     if (over) return over;
-    const prompt = `You are the assistant inside Business Buddies, an app where partners track a shared small business: inventory, expenses, profit splits and settle-up payments.
+    const prompt = `You are the assistant inside deild, an app where partners track a shared small business: inventory, expenses, profit splits and settle-up payments.
 Answer the partner's question using ONLY the project data below.
 Rules:
 - The "computed" section holds figures the app already calculated. Use those numbers exactly, never recompute them differently.

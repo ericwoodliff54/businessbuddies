@@ -1,4 +1,4 @@
-# Example Cloudflare config for the Business Buddies worker. Copy to wrangler.toml, fill in your own ids, then run:
+# Example Cloudflare config for the deild worker. Copy to wrangler.toml, fill in your own ids, then run:
 #   npx wrangler deploy
 # (The worker also runs without the Durable Object part, but then two phones that push at the same instant can overwrite each other.)
 
