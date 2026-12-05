@@ -107,7 +107,7 @@ function generateRoomCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 characters, so each random byte maps evenly
   const bytes = new Uint8Array(6);
   crypto.getRandomValues(bytes);
-  let out = 'BB-';
+  let out = 'DEILD-'; // older rooms still use BB-; both work
   for (let i = 0; i < 6; i++) out += chars[bytes[i] % chars.length];
   return out;
 }

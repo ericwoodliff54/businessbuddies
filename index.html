@@ -637,7 +637,7 @@
         </div>
 
         <div id="manualJoinBox" class="hidden flex flex-col sm:flex-row gap-2">
-          <input type="text" id="manualJoinTokenInput" placeholder="Paste invite or recovery code (BB_INVITE:... / BB_RECOVER:...)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white mono placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+          <input type="text" id="manualJoinTokenInput" placeholder="Paste invite or recovery code (DEILD_INVITE:... / DEILD_RECOVER:...)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white mono placeholder-slate-500 focus:outline-none focus:border-indigo-500">
           <button type="button" id="submitManualJoinBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shrink-0">Join Ledger</button>
         </div>
 
@@ -649,6 +649,7 @@
               <div class="text-[10px] text-slate-500" id="syncLastUpdatedLabel">Synced just now</div>
               <div class="flex flex-wrap justify-center sm:justify-start gap-2 pt-1">
                 <button type="button" id="syncNowBtn" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-bold transition">Sync Now</button>
+                <button type="button" id="enterCodeLinkedBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">Enter Code</button>
                 <button type="button" id="unlinkSyncBtn" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[11px] font-semibold transition">Leave</button>
                 <button type="button" id="deleteSharedBtn" class="hidden px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[11px] font-semibold transition">Delete for everyone</button>
               </div>
@@ -2964,6 +2965,7 @@
         if (this.createSyncRoomBtn) this.createSyncRoomBtn.addEventListener('click', () => this.once('create', () => this.createSyncRoom(), this.createSyncRoomBtn));
         if (this.scanJoinSyncBtn) this.scanJoinSyncBtn.addEventListener('click', () => this.startJoinSyncScanner());
         if (this.stopJoinSyncScannerBtn) this.stopJoinSyncScannerBtn.addEventListener('click', () => this.stopJoinSyncScanner());
+        { const eb = document.getElementById('enterCodeLinkedBtn'); if (eb) eb.addEventListener('click', () => { this.manualJoinBox.classList.toggle('hidden'); this.manualJoinBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }); }
         if (this.manualJoinSyncBtn) {
           this.manualJoinSyncBtn.addEventListener('click', () => this.manualJoinBox.classList.toggle('hidden'));
         }
@@ -3661,7 +3663,7 @@
               ({ res, data } = await ask());
             }
             if (!res.ok || !data.ok) throw new Error(data.error || 'Could not create invite');
-            const text = `BB_INVITE:${proj.sync.code}:${data.token}`;
+            const text = `DEILD_INVITE:${proj.sync.code}:${data.token}`;
             this.inviteBoxTitle.textContent = `Invite for ${partner.name}. Have them scan this or paste the text.`;
             this.inviteTextLabel.textContent = text;
             this.inviteQrContainer.innerHTML = '';
@@ -3693,15 +3695,15 @@
           return;
         }
         const raw = (rawInput || '').trim();
-        const recoverMatch = /^BB_RECOVER:([^:\s]+):([^:\s]+):(\S+)$/i.exec(raw);
-        const isInvite = /^BB_INVITE:/i.test(raw);
+        const recoverMatch = /^(?:DEILD|BB)_RECOVER:([^:\s]+):([^:\s]+):(\S+)$/i.exec(raw);
+        const isInvite = /^(?:DEILD|BB)_INVITE:/i.test(raw);
         let code = '', secret = '';
         if (recoverMatch) {
           code = recoverMatch[1].trim().toUpperCase();
         } else {
-          const parts = raw.replace(/^BB_INVITE:/i, '').split(':');
+          const parts = raw.replace(/^(?:DEILD|BB)_INVITE:/i, '').split(':');
           if (!isInvite || parts.length !== 2 || !parts[0] || !parts[1]) {
-            this.showToast('Invalid invite. It should look like BB_INVITE:BB-XXXXXX:... or BB_RECOVER:...');
+            this.showToast('Invalid invite. It should look like DEILD_INVITE:DEILD-XXXXXX:... or DEILD_RECOVER:...');
             return;
           }
           code = parts[0].trim().toUpperCase();
@@ -4008,7 +4010,7 @@
 
       // ---- Recovery code, lost-phone reset, sample data, backups ----
       recoveryString(proj) {
-        return (proj && proj.sync && proj.sync.recovery) ? `BB_RECOVER:${proj.sync.code}:${proj.sync.memberId}:${proj.sync.recovery}` : '';
+        return (proj && proj.sync && proj.sync.recovery) ? `DEILD_RECOVER:${proj.sync.code}:${proj.sync.memberId}:${proj.sync.recovery}` : '';
       }
 
       revealRecovery() {
@@ -4317,7 +4319,7 @@
                 ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
                 const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
                 const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-                if (code && /^BB_INVITE:/.test(code.data)) {
+                if (code && /^(?:DEILD|BB)_INVITE:/i.test(code.data)) {
                   const raw = code.data;
                   this.stopJoinSyncScanner();
                   await this.joinSyncFromToken(raw);
