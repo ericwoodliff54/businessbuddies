@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>deild • Clear Splits. Shared Growth.</title>
   <link rel="stylesheet" href="./tailwind.css">
   <link rel="stylesheet" href="./fonts.css">
@@ -279,7 +279,7 @@
   </div>
 
   <!-- TOP APP BAR -->
-  <header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800">
+  <header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur-md border-b border-slate-800" style="padding-top: env(safe-area-inset-top, 0px)">
     <div class="max-w-4xl mx-auto px-4 pt-3 pb-2 flex items-center gap-2">
       <svg class="h-9 w-auto shrink-0" style="height:36px;width:31px" viewBox="838 560 372 435" role="img" aria-label="deild"><path fill="#2D9D9E" d="M1009.25,639.25 1008.25,638.75 1003.50,639.00 994.75,640.25 987.00,642.00 985.25,642.00 969.50,646.25 956.75,651.00 939.25,659.25 928.75,665.50 917.75,673.00 904.50,684.00 892.00,696.50 886.00,703.50 879.75,711.75 872.25,723.25 864.00,738.75 858.25,752.50 854.00,765.50 850.00,783.50 850.00,785.50 849.25,788.50 848.50,795.00 848.75,796.75 850.50,797.75 934.00,797.75 935.00,797.25 936.25,795.50 936.50,792.25 937.50,789.50 938.75,783.75 940.75,778.50 944.50,770.50 951.00,760.00 954.75,755.25 961.75,748.00 971.00,740.50 981.75,734.00 995.75,728.00 1006.75,725.00 1010.25,722.75 1010.75,701.50 1010.75,641.25Z"/><path fill="#5B788E" d="M848.75,825.75 849.25,834.00 850.00,836.75 850.25,840.25 854.25,857.75 859.25,873.00 865.50,887.25 871.25,897.75 880.50,911.75 891.00,925.00 901.75,936.25 911.00,944.50 917.25,949.50 925.75,955.50 938.75,963.25 951.75,969.75 966.00,975.25 981.00,979.50 1001.50,983.50 1004.25,983.50 1008.25,984.25 1009.75,983.75 1010.00,900.00 1009.00,899.00 1000.75,897.25 993.50,895.00 984.25,891.00 974.50,885.25 963.00,876.25 957.50,870.75 952.75,865.25 948.75,859.75 944.75,853.25 942.50,849.00 938.75,839.75 936.50,832.00 935.50,826.25 935.00,825.50 849.25,825.25ZM1199.00,571.00 1114.75,570.75 1113.75,571.50 1113.75,660.00 1113.00,661.00 1112.00,661.00 1106.00,657.50 1095.25,652.50 1087.00,649.25 1075.50,645.50 1058.00,641.25 1054.50,641.00 1051.75,640.25 1049.50,640.25 1044.75,639.25 1039.00,639.25 1038.50,640.00 1038.75,723.50 1040.50,724.50 1046.25,725.50 1056.50,728.75 1061.25,730.75 1071.50,736.25 1081.00,743.25 1088.00,749.50 1095.25,757.50 1097.75,761.00 1098.50,761.25 1099.25,760.50 1107.75,743.50 1117.75,728.25 1128.50,714.75 1144.00,698.75 1151.00,692.50 1159.75,685.50 1172.50,676.50 1186.25,668.50 1199.00,662.25 1199.50,661.25 1199.50,571.75Z"/><path fill="#D59E4A" d="M1199.25,693.00 1197.50,693.25 1182.50,702.25 1174.00,708.50 1166.50,714.75 1158.50,722.25 1148.75,732.50 1142.75,739.75 1134.75,751.00 1131.00,757.25 1125.25,768.50 1122.00,776.25 1118.00,787.75 1115.00,800.50 1114.00,809.50 1114.00,815.25 1113.00,823.75 1112.00,827.50 1112.00,829.00 1109.75,837.25 1104.75,849.50 1099.50,858.50 1094.25,866.00 1091.00,870.00 1084.25,877.00 1079.25,881.25 1071.25,886.75 1066.00,889.75 1057.25,893.75 1048.50,896.75 1046.50,897.00 1043.75,898.00 1040.00,898.50 1038.25,899.50 1038.00,980.00 1038.25,983.50 1039.00,984.50 1042.50,984.50 1054.75,982.75 1057.00,982.00 1064.00,980.75 1076.00,977.50 1088.75,973.00 1097.25,969.50 1109.75,963.25 1117.50,958.75 1129.25,950.75 1136.75,944.75 1144.50,938.00 1155.00,927.50 1160.75,921.00 1167.00,913.00 1173.75,903.25 1178.50,895.25 1186.50,879.25 1192.75,862.25 1194.75,855.25 1197.75,841.00 1197.75,839.00 1198.75,833.75 1199.00,828.75 1199.50,826.75 1200.00,816.75 1199.75,693.75Z"/></svg>
       <!-- Project switcher = primary title -->
@@ -303,6 +303,7 @@
 
     <!-- Compact profit bar (tap to expand) -->
     <div class="max-w-4xl mx-auto px-4 pb-2.5">
+     <div id="splitWarn" role="alert" class="hidden mb-2 text-[12px] font-semibold text-rose-200 bg-rose-500/15 border border-rose-500/40 rounded-xl px-3 py-2"></div>
      <div id="heroCard" class="bg-slate-800/80 border border-slate-700 rounded-2xl overflow-hidden">
       <button id="heroToggleBtn" type="button" aria-expanded="false" aria-controls="heroDetails" aria-label="Show or hide profit details" class="w-full min-h-[64px] flex items-center gap-2 hover:bg-white/5 px-3.5 py-2.5 text-left transition">
         <span class="flex-1 min-w-0 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5">
@@ -352,6 +353,7 @@
           </div>
         </div>
 
+        <button type="button" id="toggleMathBreakdownBtn" aria-expanded="false" aria-controls="mathBreakdownDrawer" class="mt-2 min-h-[44px] text-[12px] font-semibold text-sky-400 underline">How is this calculated?</button>
         <!-- Collapsible Math Breakdown Drawer -->
         <div id="mathBreakdownDrawer" class="hidden mt-3 p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 text-xs space-y-2.5">
           <div class="font-bold text-slate-300 text-xs flex items-center justify-between pb-1.5 border-b border-slate-800">
@@ -560,7 +562,6 @@
         <div class="pt-2 border-t border-slate-800">
           <div class="flex items-center justify-between mb-2">
             <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Settlement Activity History</h3>
-            <button id="clearSettlementHistoryBtn" class="hidden text-[13px] text-slate-500 hover:text-slate-300">Clear History</button>
           </div>
           <div id="settlementHistoryContainer" class="space-y-2 text-sm">
             <!-- Populated via JS -->
@@ -645,13 +646,12 @@
 
         <div id="syncLinkedBox" class="hidden space-y-3 pt-1">
           <div class="flex flex-col sm:flex-row items-center gap-4 p-3 rounded-xl bg-slate-950 border border-slate-800">
-            <div id="syncQrContainer" class="bg-white p-2 rounded-lg shrink-0"></div>
+            <div id="syncQrContainer" class="hidden bg-white p-2 rounded-lg shrink-0"></div>
             <div class="min-w-0 flex-1 space-y-1.5 text-center sm:text-left">
               <div class="text-[11px] text-slate-400">Room Code: <span id="syncRoomCodeLabel" class="text-sky-400 font-bold mono"></span></div>
               <div class="text-[10px] text-slate-500" id="syncLastUpdatedLabel">Synced just now</div>
               <div class="flex flex-wrap justify-center sm:justify-start gap-2 pt-1">
                 <button type="button" id="syncNowBtn" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-bold transition">Sync Now</button>
-                <button type="button" id="copySyncTokenBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-semibold transition">Copy Invite Token</button>
                 <button type="button" id="unlinkSyncBtn" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[11px] font-semibold transition">Leave</button>
                 <button type="button" id="deleteSharedBtn" class="hidden px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[11px] font-semibold transition">Delete for everyone</button>
               </div>
@@ -1097,13 +1097,6 @@
           </div>
         </div>
 
-        <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
-          <div>
-            <div class="font-bold text-white">Notifications</div>
-            <div class="text-[11px] text-slate-400">Partner sync and sale alerts</div>
-          </div>
-          <button type="button" id="toggleNotificationsBtn" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border transition shrink-0">Off</button>
-        </div>
 
         <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3">
           <div>
@@ -1240,7 +1233,7 @@
   </div>
 
   <!-- 6. IN-PAGE CONFIRM & PROMPT MODAL (NO BLOCKED BROWSER DIALOGS) -->
-  <div id="dialogModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
+  <div id="dialogModal" class="fixed inset-0 z-[80] bg-slate-950/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-5 space-y-3.5 shadow-2xl relative">
       <div class="flex items-center gap-2.5">
         <div id="dialogIconBox" class="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center text-sm font-bold shrink-0">
@@ -1260,7 +1253,7 @@
   </div>
 
   <!-- TOAST NOTIFICATION -->
-  <div id="toast" class="fixed bottom-24 right-5 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 text-white px-4 py-2.5 rounded-xl border border-slate-700 shadow-2xl flex items-center gap-2.5 text-xs font-semibold">
+  <div id="toast" role="status" aria-live="polite" class="fixed bottom-24 right-5 z-[90] transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none bg-slate-900 text-white px-4 py-2.5 rounded-xl border border-slate-700 shadow-2xl flex items-center gap-2.5 text-xs font-semibold">
     <span id="toastIcon">Done</span>
     <span id="toastMessage">Action completed</span>
   </div>
@@ -1325,8 +1318,8 @@
   </div>
 
   <!-- PRO UPGRADE / PAYWALL MODAL (RevenueCat Ready) -->
-  <div id="proModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+  <div id="proModal" role="dialog" aria-modal="true" aria-label="deild Pro" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm hidden flex items-start sm:items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 my-2 sm:my-4">
       <div class="flex items-start justify-between gap-3">
         <div>
           <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">deild Pro</span>
@@ -1410,18 +1403,18 @@
       const q = (raw && typeof raw === 'object') ? raw : {};
       q.id = str(q.id);
       q.name = str(q.name);
-      q.partners = list(q.partners).map((x) => Object.assign({}, x, { id: str(x.id), name: str(x.name), split: num(x.split) }));
+      q.partners = list(q.partners).map((x) => Object.assign({}, x, { id: str(x.id), name: str(x.name), split: Math.min(100, Math.max(0, num(x.split))) }));
       q.items = list(q.items).map((x) => Object.assign({}, x, {
         id: str(x.id), title: str(x.title), notes: str(x.notes), platform: str(x.platform),
-        targetPrice: num(x.targetPrice), platformFees: num(x.platformFees),
+        targetPrice: Math.max(0, num(x.targetPrice)), platformFees: Math.max(0, num(x.platformFees)),
         qty: Math.min(9999, Math.max(1, Math.floor(num(x.qty)) || 1)),
         soldPrice: (x.soldPrice === null || x.soldPrice === undefined || x.soldPrice === '') ? null : num(x.soldPrice),
         status: x.status === 'sold' ? 'sold' : 'active'
       }));
-      q.items.forEach((it) => { if (it.status === 'sold' && it.soldPrice === null) it.soldPrice = 0; });
+      q.items.forEach((it) => { if (it.status === 'sold' && it.soldPrice === null) it.soldPrice = 0; if (it.soldPrice !== null) it.soldPrice = Math.max(0, it.soldPrice); if (it.soldPrice !== null && it.platformFees > it.soldPrice) it.platformFees = it.soldPrice; });
       q.items.forEach((it) => { if (it.cost === undefined) delete it.cost; else if (it.cost === null || it.cost === '') it.cost = null; else it.cost = num(it.cost); });
-      q.expenses = list(q.expenses).map((x) => Object.assign({}, x, { id: str(x.id), title: str(x.title), amount: num(x.amount) }));
-      q.settlements = list(q.settlements).map((x) => Object.assign({}, x, { id: str(x.id), from: str(x.from), to: str(x.to), amount: num(x.amount) }));
+      q.expenses = list(q.expenses).map((x) => Object.assign({}, x, { id: str(x.id), title: str(x.title), amount: Math.max(0, num(x.amount)) }));
+      q.settlements = list(q.settlements).map((x) => Object.assign({}, x, { id: str(x.id), from: str(x.from), to: str(x.to), amount: Math.max(0, num(x.amount)) }));
       return q;
     }
 
@@ -1725,6 +1718,21 @@
           return { error: (e && e.message) || 'The purchase did not go through.' };
         }
       },
+      // Shows the price the store will actually charge, in the person's own currency.
+      async loadPrices(appUserID) {
+        if (this._pricesLoaded || !this.available()) return false;
+        try {
+          if (!(await this.configure(appUserID))) return false;
+          const cur = (await this.plugin().getOfferings() || {}).current || {};
+          let got = false;
+          Object.values(this.plans).forEach((pl) => {
+            const pk = cur[pl.rcPackage]; const ps = pk && pk.product && pk.product.priceString;
+            if (ps) { pl.price = ps; pl.button = `Subscribe: ${ps} a ${pl.per}`; got = true; }
+          });
+          this._pricesLoaded = got;
+          return got;
+        } catch (e) { return false; }
+      },
       async restore(appUserID) {
         if (!this.available()) return { error: 'unavailable' };
         if (!(await this.configure(appUserID))) return { error: 'Could not reach the store. Try again in a moment.' };
@@ -1910,6 +1918,8 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed.projects && parsed.projects.length > 0) {
+              parsed.projects = parsed.projects.filter((pr) => pr && typeof pr === 'object').map((pr) => sanitizeProject(pr));
+              if (!parsed.projects.length) throw new Error('no usable projects');
               // Older installs got a sample project with real-looking payment handles. Clear them so Settle Up can never open a payment to a stranger.
               parsed.projects.forEach((pr) => (pr.partners || []).forEach((pt) => { if (pt && (pt.venmo === 'alex-resell' || pt.venmo === 'jordan-flips')) pt.venmo = ''; }));
               return parsed;
@@ -2034,7 +2044,6 @@
         // Ledger & Partners
         this.ledgerPartnerCards = document.getElementById('ledgerPartnerCards');
         this.settlementHistoryContainer = document.getElementById('settlementHistoryContainer');
-        this.clearSettlementHistoryBtn = document.getElementById('clearSettlementHistoryBtn');
         this.exportCsvBtn = document.getElementById('exportCsvBtn');
         this.shareSummaryBtn = document.getElementById('shareSummaryBtn');
         this.breakevenStatusText = document.getElementById('breakevenStatusText');
@@ -2079,7 +2088,6 @@
         this.activityLogContainer = document.getElementById('activityLogContainer');
         this.syncLastUpdatedLabel = document.getElementById('syncLastUpdatedLabel');
         this.syncNowBtn = document.getElementById('syncNowBtn');
-        this.copySyncTokenBtn = document.getElementById('copySyncTokenBtn');
         this.unlinkSyncBtn = document.getElementById('unlinkSyncBtn');
         this.tierPillBtn = document.getElementById('tierPillBtn');
         this.proModal = document.getElementById('proModal');
@@ -2233,7 +2241,7 @@
               this.__skipSave = true; // nothing may write the data back while we erase it
               const keep = new Set(['businessbuddies_trial_start', 'businessbuddies_tier', 'businessbuddies_install_id', 'businessbuddies_token', 'businessbuddies_entitlement']);
               try {
-                Object.keys(localStorage).filter(k => k.startsWith('businessbuddies_') && !keep.has(k)).forEach(k => localStorage.removeItem(k));
+                Object.keys(localStorage).filter(k => (k.startsWith('businessbuddies_') || k.startsWith('bb_')) && !keep.has(k)).forEach(k => localStorage.removeItem(k));
               } catch (e) {}
               try { sessionStorage.clear(); } catch (e) {}
               try {
@@ -2322,10 +2330,17 @@
             panel.classList.remove('hidden');
             setTabActive(btn, true);
             this.setHeroOpen(false);
+            if (this.joinSyncStream) this.stopJoinSyncScanner();
             if (this.selectMode && panel !== this.panelInventory) this.setSelectMode(false);
             if (fabWrap) fabWrap.classList.toggle('hidden', panel !== this.panelInventory);
             window.scrollTo({ top: 0 });
           });
+        });
+
+        if (this.elToggleMathBreakdownBtn && this.elMathBreakdownDrawer) this.elToggleMathBreakdownBtn.addEventListener('click', () => {
+          const open = this.elMathBreakdownDrawer.classList.toggle('hidden') === false;
+          this.elToggleMathBreakdownBtn.setAttribute('aria-expanded', String(open));
+          this.elToggleMathBreakdownBtn.textContent = open ? 'Hide calculation' : 'How is this calculated?';
         });
 
         // Compact profit header: tap to expand / collapse details
@@ -2713,7 +2728,7 @@
             }
             item = target;
             item.soldPrice = Math.round(unit * n * 100) / 100;
-            item.platformFees = parseFloat(this.soldInputFees.value) || 0;
+            item.platformFees = Math.min(item.soldPrice, Math.max(0, parseFloat(this.soldInputFees.value) || 0));
             item.soldBy = this.soldInputSoldBy.value;
             item.collectedBy = this.soldInputCollectedBy.value;
             item.platform = this.soldInputPlatform.value;
@@ -2757,8 +2772,18 @@
           document.getElementById('selSoldBtn').addEventListener('click', () => this.openBatchSold());
           document.getElementById('selChangeBtn').addEventListener('click', () => this.openBatchChange());
           document.getElementById('selDeleteBtn').addEventListener('click', () => this.batchDelete()); }
+        // Every pop-up is a dialog for screen readers, and Escape closes the top-most one.
+        document.querySelectorAll('[id$="Modal"].fixed').forEach((el) => { if (!el.getAttribute('role')) { el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); } });
+        document.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape') return;
+          const open = [...document.querySelectorAll('[id$="Modal"].fixed')].filter((el) => !el.classList.contains('hidden'));
+          const top = open.sort((x, y) => (parseInt(getComputedStyle(y).zIndex, 10) || 0) - (parseInt(getComputedStyle(x).zIndex, 10) || 0))[0];
+          if (!top || top.id === 'profileModal') return;
+          const btn = top.querySelector('button[id^="close"], button[id^="cancel"]');
+          if (btn) btn.click(); else top.classList.add('hidden');
+        });
         // Tap outside a pop-up to close it (uses the pop-up's own close/cancel button so cleanup still runs)
-        ['itemModal', 'markSoldModal', 'batchChangeModal', 'expenseModal', 'projectModal', 'askModal', 'settleModal', 'partnerModal', 'aiLogModal'].forEach((id) => {
+        ['itemModal', 'markSoldModal', 'batchChangeModal', 'expenseModal', 'projectModal', 'askModal', 'settleModal', 'partnerModal', 'aiLogModal', 'proModal'].forEach((id) => {
           const ov = document.getElementById(id);
           if (!ov) return;
           let downOnOverlay = false;
@@ -2939,14 +2964,14 @@
         if (this.aiScanReceiptBtn) {
           this.aiScanReceiptBtn.addEventListener('click', () => this.scanReceiptWithAI());
         }
-        if (this.createSyncRoomBtn) this.createSyncRoomBtn.addEventListener('click', () => this.createSyncRoom());
+        if (this.createSyncRoomBtn) this.createSyncRoomBtn.addEventListener('click', () => this.once('create', () => this.createSyncRoom(), this.createSyncRoomBtn));
         if (this.scanJoinSyncBtn) this.scanJoinSyncBtn.addEventListener('click', () => this.startJoinSyncScanner());
         if (this.stopJoinSyncScannerBtn) this.stopJoinSyncScannerBtn.addEventListener('click', () => this.stopJoinSyncScanner());
         if (this.manualJoinSyncBtn) {
           this.manualJoinSyncBtn.addEventListener('click', () => this.manualJoinBox.classList.toggle('hidden'));
         }
         if (this.submitManualJoinBtn) {
-          this.submitManualJoinBtn.addEventListener('click', () => this.joinSyncFromToken(this.manualJoinTokenInput.value));
+          this.submitManualJoinBtn.addEventListener('click', () => this.once('join', () => this.joinSyncFromToken(this.manualJoinTokenInput.value), this.submitManualJoinBtn));
         }
         if (this.syncNowBtn) this.syncNowBtn.addEventListener('click', () => this.pullActiveProjectSync(false));
         const copyInviteBtn = document.getElementById('copyInviteBtn');
@@ -2962,15 +2987,6 @@
           else navigator.clipboard?.writeText(t).then(() => this.showToast('Invite copied'));
         });
         if (closeInviteBtn) closeInviteBtn.addEventListener('click', () => { this.inviteBox.classList.add('hidden'); this.inviteTextLabel.textContent = ''; this.inviteQrContainer.innerHTML = ''; });
-        if (this.copySyncTokenBtn) {
-          this.copySyncTokenBtn.addEventListener('click', () => {
-            const p = this.getActiveProject();
-            if (p.sync) {
-              const token = `${p.sync.code}:${p.sync.secret}`;
-              navigator.clipboard?.writeText(token).then(() => this.showToast('Invite token copied')).catch(() => this.showToast(token));
-            }
-          });
-        }
         if (this.unlinkSyncBtn) {
           this.unlinkSyncBtn.addEventListener('click', () => {
             const p = this.getActiveProject();
@@ -3001,7 +3017,7 @@
         on('aiLogCloseBtn', () => document.getElementById('aiLogModal').classList.add('hidden'));
         on('aiLogModelSave', () => { const v = (document.getElementById('aiLogModel').value || '').trim(); try { if (v) localStorage.setItem('bb_test_model', v); else localStorage.removeItem('bb_test_model'); } catch {} this.showToast(v ? 'Next scans use ' + v : 'Using the default model'); });
         on('aiLogCopyBtn', () => { navigator.clipboard?.writeText(this.aiLogReport()).then(() => this.showToast('Report copied')).catch(() => this.showToast('Copy not supported here. Use Download report.')); });
-        on('aiLogDownloadBtn', () => { const b = new Blob([this.aiLogReport()], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'deild-ai-report.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); });
+        on('aiLogDownloadBtn', () => { this.downloadFile('deild-ai-report.json', this.aiLogReport(), 'application/json'); });
         on('aiLogClearBtn', () => this.showConfirm('Clear the AI test log?', 'This removes the saved calls and marks from this phone.', () => { this.aiLogSave([]); this.renderAiLog(); }, true));
         if (location.hash === '#aitest') setTimeout(() => this.openAiLog(), 600);
         const restoreInput = document.getElementById('restoreBackupInput');
@@ -3192,16 +3208,6 @@
           this.exportCsvBtn.addEventListener('click', () => this.exportProjectCSV());
         }
 
-        // Clear settlement activity history
-        this.clearSettlementHistoryBtn.addEventListener('click', () => {
-          const project = this.getActiveProject();
-          this.showConfirm('Clear Settlement Log', 'Clear settlement transaction history for this project?', () => {
-            project.settlements = [];
-            this.saveState();
-            this.renderAll();
-            this.showToast('Settlement history cleared', 'Done');
-          }, true);
-        });
         // Add / Edit Partner Modal & Split Evenly
         this.addPartnerBtn.addEventListener('click', () => this.openPartnerModal(null));
         if (this.closePartnerModalBtn) this.closePartnerModalBtn.addEventListener('click', () => this.partnerModal.classList.add('hidden'));
@@ -3326,7 +3332,7 @@
         }
       }
 
-      exportProjectCSV() {
+      async exportProjectCSV() {
         const project = this.getActiveProject();
         const math = this.calculateSettlement(project);
         const esc = (v) => {
@@ -3405,16 +3411,9 @@
         });
 
         const csvContent = rows.map(r => r.map(esc).join(',')).join('\r\n');
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
         const safeName = project.name.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '');
-        a.href = url;
-        a.download = `deild_${safeName || 'Project'}_${todayLocal()}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        const okSave = await this.downloadFile(`deild_${safeName || 'Project'}_${todayLocal()}.csv`, '\ufeff' + csvContent, 'text/csv;charset=utf-8;');
+        if (!okSave) return;
         this.showToast('Exported project CSV');
       }
 
@@ -3508,16 +3507,8 @@
               ? `Last synced: ${new Date(proj.sync.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (v${proj.sync.version || 1})`
               : 'Synced');
 
-          // Shared projects use per-partner invites. Only rooms made by older versions still show the single shared QR.
-          if (this.syncQrContainer) {
-            this.syncQrContainer.parentElement.classList.toggle('hidden', shared);
-            if (!shared && typeof window.qrcode === 'function') {
-              const qr = window.qrcode(0, 'M');
-              qr.addData(`BB_SYNC:${proj.sync.code}:${proj.sync.secret}`);
-              qr.make();
-              this.syncQrContainer.innerHTML = qr.createImgTag(4, 2);
-            }
-          }
+          // Shared projects use per-partner invites; there is no shared room QR any more.
+          if (this.syncQrContainer) { this.syncQrContainer.innerHTML = ''; this.syncQrContainer.classList.add('hidden'); }
           const delShared = document.getElementById('deleteSharedBtn');
           if (delShared) delShared.classList.toggle('hidden', !(shared && proj.sync.ownerId === proj.sync.memberId) || !!proj.sync.revoked);
           this.renderRecoveryBox();
@@ -3599,6 +3590,15 @@
           proposal: data.proposal !== undefined ? data.proposal : (prev.proposal || null),
           dirty: !!prev.dirty
         };
+      }
+
+      // Runs a request only once at a time and greys the button while it works, so a double tap cannot send it twice.
+      async once(key, fn, btn) {
+        this._busy = this._busy || {};
+        if (this._busy[key]) return;
+        this._busy[key] = true;
+        if (btn) btn.disabled = true;
+        try { return await fn(); } finally { this._busy[key] = false; if (btn) btn.disabled = false; }
       }
 
       async createSyncRoom() {
@@ -3691,8 +3691,8 @@
         if (recoverMatch) {
           code = recoverMatch[1].trim().toUpperCase();
         } else {
-          const parts = raw.replace(/^BB_(SYNC|INVITE):/i, '').split(':');
-          if (parts.length !== 2 || !parts[0] || !parts[1]) {
+          const parts = raw.replace(/^BB_INVITE:/i, '').split(':');
+          if (!isInvite || parts.length !== 2 || !parts[0] || !parts[1]) {
             this.showToast('Invalid invite. It should look like BB_INVITE:BB-XXXXXX:... or BB_RECOVER:...');
             return;
           }
@@ -3720,10 +3720,7 @@
             if (!res.ok || !data.ok || !data.project) throw new Error(data.error || 'Could not join');
             sync = { code, secret: data.memberKey, memberId: data.memberId, recovery: data.recoveryCode };
           } else {
-            const res = await this.syncPullRequest(workerUrl, { code, secret });
-            data = await res.json();
-            if (!res.ok || !data.ok || !data.project) throw new Error(data.error || 'Could not join room');
-            sync = { code, secret };
+            throw new Error('Invalid invite');
           }
           const incoming = sanitizeProject(data.project);
           let idx = this.state.projects.findIndex(p => p.id === incoming.id);
@@ -4151,13 +4148,29 @@
         return !isSharedMember(p) || exp.paidBy === p.sync.memberId;
       }
 
-      downloadFile(name, text, type) {
+      // Saves a file. In the Android app the browser download link does nothing, so the file is written to the cache folder and the
+      // share sheet opens (save to Drive, send by email, and so on). In a normal browser it is a regular download.
+      async downloadFile(name, text, type) {
+        const P = (window.Capacitor && window.Capacitor.Plugins) || {};
+        if (BILLING.isNative() && P.Filesystem && P.Share) {
+          try {
+            const w = await P.Filesystem.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
+            await P.Share.share({ title: name, url: w.uri, dialogTitle: 'Save or send ' + name });
+            return true;
+          } catch (e) {
+            if (e && /cancel/i.test(String(e.message || e))) return false;
+            console.error('Native save failed', e);
+            this.showToast('Could not save the file on this device.', 'Warning');
+            return false;
+          }
+        }
         const blob = new Blob([text], { type });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url; a.download = name;
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return true;
       }
 
       // One file with every project and every photo on this phone. Sign-in keys are left out on purpose, so a backup that gets
@@ -4180,8 +4193,8 @@
           }
           state.projects.forEach((pr) => { if (pr.sync) pr.sync = { code: pr.sync.code, memberId: pr.sync.memberId, ownerId: pr.sync.ownerId }; });
           const out = { format: 'businessbuddies-backup', version: 1, createdAt: new Date().toISOString(), profile: this.getProfile(), state, photos };
-          this.downloadFile(`deild_backup_${todayLocal()}.json`, JSON.stringify(out), 'application/json');
-          this.showToast('Backup saved. Keep the file somewhere safe.');
+          const saved = await this.downloadFile(`deild_backup_${todayLocal()}.json`, JSON.stringify(out), 'application/json');
+          if (saved) this.showToast('Backup saved. Keep the file somewhere safe.');
         } catch (err) {
           this.showToast('Backup failed: ' + err.message, 'Warning');
         }
@@ -4201,6 +4214,7 @@
             try { localStorage.setItem(STORAGE_KEY + '_before_restore', localStorage.getItem(STORAGE_KEY) || ''); } catch (e) {}
             for (const [k, v] of Object.entries(data.photos || {})) { if (typeof v === 'string' && v.startsWith('data:image/')) await MediaIDB.put(k, v); }
             this.__skipSave = true;
+            data.state.projects = data.state.projects.map((pr) => { const keep = pr && pr.sync; const c = sanitizeProject(pr); if (keep) c.sync = pr.sync; return c; });
             localStorage.setItem(STORAGE_KEY, JSON.stringify(data.state));
             if (data.profile && data.profile.name) localStorage.setItem(PROFILE_KEY, JSON.stringify(data.profile));
             window.location.reload();
@@ -4295,7 +4309,7 @@
                 ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
                 const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
                 const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
-                if (code && /^BB_(SYNC|INVITE):/.test(code.data)) {
+                if (code && /^BB_INVITE:/.test(code.data)) {
                   const raw = code.data;
                   this.stopJoinSyncScanner();
                   await this.joinSyncFromToken(raw);
@@ -4306,9 +4320,12 @@
             this.joinSyncLoopId = requestAnimationFrame(scanLoop);
           };
           this.joinSyncLoopId = requestAnimationFrame(scanLoop);
-        } catch {
+        } catch (err) {
           this.stopJoinSyncScanner();
-          this.showToast('Camera permission denied');
+          const n = err && err.name;
+          this.showToast(n === 'NotAllowedError' || n === 'SecurityError' ? 'Camera permission denied. Allow the camera in your phone settings, or paste the invite code instead.'
+            : n === 'NotFoundError' || n === 'OverconstrainedError' ? 'No camera found on this device. Paste the invite code instead.'
+            : 'Could not start the camera. Paste the invite code instead.');
         }
       }
 
@@ -4601,6 +4618,11 @@
           const data = await res.json();
           if (!res.ok || !data.answer) throw new Error(data.error || 'No answer');
           pending.textContent = data.answer;
+          const rep = document.createElement('a');
+          rep.href = 'mailto:contact@twinravensdigital.com?subject=' + encodeURIComponent('Report AI answer (deild)') + '&body=' + encodeURIComponent('Question: ' + q + '\n\nAnswer: ' + data.answer + '\n\nWhat was wrong:\n');
+          rep.className = 'block mt-1.5 text-[10px] text-slate-500 underline';
+          rep.textContent = 'Report this answer';
+          pending.appendChild(rep);
           this.askLog.push({ q, a: data.answer });
         } catch (err) {
           clearTimeout(timer);
@@ -4977,6 +4999,10 @@
             });
           } else if (exp.paidBy && expensesByPartner[exp.paidBy] !== undefined) {
             expensesByPartner[exp.paidBy] += exp.amount;
+          } else if (project.partners.length > 0) {
+            // Paid by someone who is no longer a partner: count it as shared equally so the books still balance.
+            const share = exp.amount / project.partners.length;
+            project.partners.forEach(p => { expensesByPartner[p.id] += share; });
           }
         });
 
@@ -4997,8 +5023,11 @@
 
         // 5. Calculate Entitlement for each partner
         // Waterfall: Reimburse expenses first + (Net Profit * Split %)
+        // Splits are normalized by their total so the shares always add up to 100% (equal shares if every split is 0).
+        const splitTotal = project.partners.reduce((a, p) => a + Math.min(100, Math.max(0, Number(p.split) || 0)), 0);
         const partnerStats = project.partners.map(p => {
-          const splitRatio = (p.split || 0) / 100;
+          const rawSplit = Math.min(100, Math.max(0, Number(p.split) || 0));
+          const splitRatio = splitTotal > 0 ? rawSplit / splitTotal : (project.partners.length ? 1 / project.partners.length : 0);
           const profitShare = netProfit > 0 ? (netProfit * splitRatio) : (netProfit * splitRatio); // shares loss equally if negative
           const reimbursementOwed = expensesByPartner[p.id] || 0;
           const totalEntitled = reimbursementOwed + profitShare;
@@ -5055,6 +5084,8 @@
           grossSales,
           totalExpenses,
           netProfit,
+          splitTotal,
+          splitOff: project.partners.length > 0 && Math.abs(splitTotal - 100) > 0.01,
           partnerStats,
           transfers,
           payer,
@@ -5219,6 +5250,7 @@
       applyPreferences() {
         const prefs = this.getPreferences();
         document.body.classList.toggle('light-mode', prefs.theme === 'light');
+        try { const SB = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar; if (BILLING.isNative() && SB) { SB.setStyle({ style: prefs.theme === 'light' ? 'LIGHT' : 'DARK' }); SB.setBackgroundColor({ color: prefs.theme === 'light' ? '#ffffff' : '#0f172a' }); } } catch (e) {}
         const themeMeta = document.querySelector('meta[name="theme-color"]');
         if (themeMeta) {
           themeMeta.setAttribute('content', prefs.theme === 'light' ? '#ffffff' : '#0f172a');
@@ -5525,6 +5557,10 @@
       }
       renderPaywall() {
         if (!this.selectedPlan) this.selectedPlan = 'yearly';
+        if (BILLING.available() && !BILLING._pricesLoaded && !this._pricesBusy) {
+          this._pricesBusy = true;
+          this.whenSessionReady().then((id) => id && BILLING.loadPrices(id)).then((ok) => { this._pricesBusy = false; if (ok) { const n = document.getElementById('yearlyPerNote'); if (n) n.textContent = 'per year'; Object.keys(BILLING.plans).forEach((k) => { const el = document.querySelector(`[data-price="${k}"]`); if (el) el.textContent = BILLING.plans[k].price; }); this.renderPaywall(); } }).catch(() => { this._pricesBusy = false; });
+        }
         const { status, trialDaysLeft } = this.getTierState();
         const plan = BILLING.plans[this.selectedPlan];
         const picker = document.getElementById('planPicker');
@@ -5648,6 +5684,11 @@
           }
         }
 
+        { const w = document.getElementById('splitWarn');
+          if (w) {
+            w.classList.toggle('hidden', !math.splitOff);
+            if (math.splitOff) w.textContent = `Partner splits add up to ${Math.round(math.splitTotal * 100) / 100}%, not 100%. Shares are scaled to fit until you fix the splits in Partners.`;
+          } }
         if (math.netProfit >= 0) {
           this.elHeroNetProfit.className = 'text-3xl sm:text-4xl font-extrabold mono tracking-tight bb-glow-pos';
           this.elHeroProfitBadge.textContent = 'Profitable';
@@ -5710,7 +5751,7 @@
           else if (math.status === 'balanced' || !math.transfers.length) { txt = 'All squared up'; cls = 'bg-sky-500/20 text-sky-300 border-sky-500/30'; }
           else {
             const t0 = math.transfers[0];
-            txt = `${t0.from.name} owes ${t0.to.name} $${t0.amount.toFixed(2)}` + (math.transfers.length > 1 ? ` +${math.transfers.length - 1} more` : '');
+            txt = `${String(t0.from.name).trim().split(/\s+/)[0]} owes ${String(t0.to.name).trim().split(/\s+/)[0]} $${t0.amount.toFixed(2)}` + (math.transfers.length > 1 ? ` +${math.transfers.length - 1} more` : '');
             cls = 'bg-amber-500/15 text-amber-300 border-amber-500/40';
           }
           compactSet.textContent = txt;
@@ -5969,7 +6010,7 @@
           if (deleteItemBtn && !this.canDeleteItem(item)) deleteItemBtn.remove();
           else if (deleteItemBtn) deleteItemBtn.addEventListener('click', (e) => {
             e.stopPropagation();
-            this.showConfirm('Delete Item', `Are you sure you want to delete "${item.title}" from project inventory?`, () => {
+            this.showConfirm('Delete Item', `Are you sure you want to delete "${item.title}" from project inventory?` + (item.status === 'sold' ? ' It is marked sold, so its sale will be removed from the profit and settlement totals.' : ''), () => {
               project.items = project.items.filter(i => i.id !== item.id);
               this.saveState();
               this.renderAll();
@@ -6065,7 +6106,8 @@
         const ok = items.filter(i => this.canDeleteItem(i));
         const blocked = items.length - ok.length;
         if (!ok.length) { this.showToast('You can only delete items you added' + (blocked ? ' (and sold items need the sale reversed first)' : '')); return; }
-        const msg = `Delete ${ok.length} item${ok.length === 1 ? '' : 's'} from this project? This can't be undone.` + (blocked ? ` ${blocked} other${blocked === 1 ? '' : 's'} can't be deleted by you and will stay.` : '');
+        const soldN = ok.filter(i => i.status === 'sold').length;
+        const msg = `Delete ${ok.length} item${ok.length === 1 ? '' : 's'} from this project? This can't be undone.` + (soldN ? ` ${soldN} ${soldN === 1 ? 'is' : 'are'} marked sold, so their sales will be removed from the profit and settlement totals.` : '') + (blocked ? ` ${blocked} other${blocked === 1 ? '' : 's'} can't be deleted by you and will stay.` : '');
         this.showConfirm('Delete selected', msg, () => {
           const kill = new Set(ok.map(i => i.id));
           project.items = project.items.filter(i => !kill.has(i.id));
@@ -6622,7 +6664,6 @@
             this.settlementHistoryContainer.appendChild(row);
           });
         }
-        this.clearSettlementHistoryBtn.classList.toggle('hidden', isSharedMember(project));
         this.renderActivity();
       }
 
@@ -6799,6 +6840,20 @@
         console.error('deild initialization error:', err);
       }
     };
+    // Android back button (Capacitor): close the top-most pop-up, otherwise leave the app.
+    try {
+      const AppPlugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+      if (BILLING.isNative() && AppPlugin && AppPlugin.addListener) {
+        AppPlugin.addListener('backButton', () => {
+          const open = [...document.querySelectorAll('[id$="Modal"], #confirmDialog, #splashScreen')].filter((el) => el.classList && el.classList.contains('fixed') && !el.classList.contains('hidden'));
+          const top = open.sort((a, b) => (parseInt(getComputedStyle(b).zIndex, 10) || 0) - (parseInt(getComputedStyle(a).zIndex, 10) || 0))[0];
+          if (top) {
+            const btn = top.querySelector('button[id^="close"], button[id^="cancel"]');
+            if (btn) btn.click(); else top.classList.add('hidden');
+          } else if (AppPlugin.exitApp) AppPlugin.exitApp();
+        });
+      }
+    } catch (e) { console.error('back button hook failed', e); }
     if (document.readyState === 'loading') {
       window.addEventListener('DOMContentLoaded', bootApp);
     } else {
@@ -6806,7 +6861,7 @@
     }
   </script>
 
-        <button type="button" id="closeProModalBtn" class="text-slate-400 hover:text-white text-lg leading-none px-1">Close</button>
+        <button type="button" id="closeProModalBtn" class="sticky top-0 shrink-0 text-slate-300 hover:text-white text-sm font-semibold leading-none px-3 py-2.5 min-h-[44px] rounded-lg bg-slate-800/80">Close</button>
       </div>
 
       <div id="proOpenNote" class="hidden text-xs font-semibold text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-center"></div>
@@ -6828,7 +6883,7 @@
             <span class="absolute -top-2 right-2 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400 text-slate-900">Save 25%</span>
             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Yearly</div>
             <div class="text-xl font-extrabold text-white mono" data-price="yearly">$35.99</div>
-            <div class="text-[11px] text-slate-400">per year, about $3.00 a month</div>
+            <div id="yearlyPerNote" class="text-[11px] text-slate-400">per year, about $3.00 a month</div>
           </button>
           <button type="button" role="radio" aria-checked="false" data-plan="monthly" class="plan-card relative text-left rounded-xl border p-3 min-h-[88px] transition">
             <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Monthly</div>
@@ -6952,7 +7007,7 @@
   </div>
 
   <script>
-    if ('serviceWorker' in navigator) {
+    if ('serviceWorker' in navigator && !BILLING.isNative()) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
           reg.update().catch(() => {});

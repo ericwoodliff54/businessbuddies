@@ -32,7 +32,7 @@ const ROOM_TTL_SECONDS = 60 * 60 * 24 * 365; // a room that nobody touches for a
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
 const TRIAL_DAYS = 7;
 const DAY_MS = 86400000;
-const MAX_NEW_INSTALLS_PER_IP_PER_DAY = 10;
+const MAX_NEW_INSTALLS_PER_IP_PER_DAY = 25;
 const RESET_HOLD_MS = 48 * 60 * 60 * 1000; // a lost-phone reset by a partner waits this long so the real owner of the slot can object
 
 const BASE_CORS = {
@@ -57,6 +57,26 @@ function applyCors(headers, request, env) {
 }
 
 const RATE_BUCKETS = new Map();
+// Rejects money values that would corrupt everyone's settlement math (NaN, negatives, fees above the price, splits outside 0-100).
+function validateProjectMoney(project) {
+  const bad = (v) => v !== null && v !== undefined && v !== '' && (!Number.isFinite(Number(v)) || Number(v) < 0 || Number(v) > 1e9);
+  for (const it of Array.isArray(project.items) ? project.items : []) {
+    if (!it || typeof it !== 'object') continue;
+    if (bad(it.soldPrice) || bad(it.platformFees) || bad(it.targetPrice) || bad(it.cost)) return 'An item has an invalid amount.';
+    if (it.soldPrice != null && Number(it.platformFees || 0) > Number(it.soldPrice) + 0.005) return 'Fees cannot be more than the sale price.';
+  }
+  for (const ex of Array.isArray(project.expenses) ? project.expenses : []) {
+    if (ex && typeof ex === 'object' && bad(ex.amount)) return 'An expense has an invalid amount.';
+  }
+  for (const st of Array.isArray(project.settlements) ? project.settlements : []) {
+    if (st && typeof st === 'object' && bad(st.amount)) return 'A payment has an invalid amount.';
+  }
+  for (const p of Array.isArray(project.partners) ? project.partners : []) {
+    if (p && typeof p === 'object' && p.split != null && (!Number.isFinite(Number(p.split)) || Number(p.split) < 0 || Number(p.split) > 100)) return 'A partner split must be between 0 and 100.';
+  }
+  return '';
+}
+
 function checkEdgeRateLimit(ip, route, limitPerMin) {
   const now = Date.now();
   if (RATE_BUCKETS.size > 5000) {
@@ -502,6 +522,7 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
       if (carried) { rec.paidUntil = Math.max(rec.paidUntil || 0, carried); await putInstall(env, installId, rec); }
       return jsonResponse({ ok: true, transferred: !!carried });
     }
+    else if (ev.type === 'CANCELLATION' && ev.cancel_reason === 'CUSTOMER_SUPPORT') rec.paidUntil = Math.min(rec.paidUntil || 0, Number(ev.event_timestamp_ms) || Date.now()); // refunded: access ends now
     else if (ev.type === 'EXPIRATION') rec.paidUntil = Math.min(rec.paidUntil || 0, Number(ev.event_timestamp_ms) || Date.now());
     else return jsonResponse({ ok: true, ignored: true });
     await putInstall(env, installId, rec);
@@ -864,6 +885,7 @@ async function syncOp(ctx, env, store) {
   if (path === '/sync/create' && method === 'POST') {
     if (!body.project || !body.project.id) return jsonResponse({ error: 'Missing project payload.' }, 400);
     if (JSON.stringify(body.project).length > MAX_SYNC_PROJECT_CHARS) return jsonResponse({ error: 'Project is too large to sync.' }, 413);
+    { const bad = validateProjectMoney(body.project); if (bad) return jsonResponse({ error: bad }, 400); }
     const ownerId = String(body.ownerId || '');
     if (!(body.project.partners || []).some((p) => p && p.id === ownerId)) return jsonResponse({ error: 'ownerId must be one of the project partners.' }, 400);
     if (await store.get()) return jsonResponse({ error: 'Room code already used.' }, 409);
@@ -1094,6 +1116,7 @@ async function syncOp(ctx, env, store) {
     if (hasBase && Number(body.baseVersion) !== currentVersion) {
       return jsonResponse({ ok: false, conflict: true, error: 'Version conflict', ...publicRoomView(room, who.memberId) }, 409);
     }
+    { const bad = validateProjectMoney(body.project); if (bad) return jsonResponse({ error: bad }, 400); }
     const review = reviewPush(room, body.project, who.memberId);
     if (review.errors.length) {
       // Nothing is saved. The app gets the current shared copy back plus which records were refused, so it can drop only those.
