@@ -1,4 +1,4 @@
-const CACHE_NAME = 'deild-v68';
+const CACHE_NAME = 'deild-v70';
 const ASSETS = [
   './',
   './index.html',
@@ -11,17 +11,25 @@ const ASSETS = [
   './logo.jpg',
   './favicon.svg',
   './favicon-32.png',
-  './deild-mark.svg'
+  './deild-mark.svg',
+  './tailwind.css',
+  './fonts.css',
+  './qrcode.min.js',
+  './plus-jakarta-sans-latin-400-normal.woff2',
+  './plus-jakarta-sans-latin-500-normal.woff2',
+  './plus-jakarta-sans-latin-600-normal.woff2',
+  './plus-jakarta-sans-latin-700-normal.woff2',
+  './plus-jakarta-sans-latin-800-normal.woff2',
+  './space-grotesk-latin-500-normal.woff2',
+  './space-grotesk-latin-600-normal.woff2',
+  './space-grotesk-latin-700-normal.woff2'
 ];
 
 // Files the app loads from other websites. They are saved the first time the phone is online so the app also opens offline.
 const CDN_URLS = [
-  'https://cdn.tailwindcss.com/3.4.17',
-  'https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/polyfill.min.js',
-  'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js',
-  'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap'
+  'https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/polyfill.min.js'
 ];
-const CDN_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const CDN_HOSTS = ['cdn.jsdelivr.net'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

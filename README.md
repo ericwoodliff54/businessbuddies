@@ -9,10 +9,11 @@ A mobile-friendly project ledger and inventory tracking app for partners who fli
 | File | What it is |
 |---|---|
 | `index.html` | The whole app |
-| `sw.js` | Offline support (also saves the Tailwind, font and QR files after the first online launch) |
+| `sw.js` | Offline support (also saves the barcode-reader script used for the partner-join QR scanner after the first online launch) |
 | `manifest.json`, icons, `favicon.svg`, `logo.jpg` | Install-to-home-screen files |
 | `deild-mark.svg`, `deild-logo-light.svg`, `deild-logo-dark.svg` | Master vector logo files (mark only, and full lockup for light and dark backgrounds) |
-| `businessbuddies-worker.js` | The Cloudflare Worker: AI scans, barcode lookup, partner sync, trial and subscription checks |
+| `tailwind.css`, `fonts.css`, `*.woff2`, `qrcode.min.js` | Styles, fonts and QR library bundled with the app so it no longer downloads them at launch. `tailwind.css` is built from the classes used in `index.html`, so it needs rebuilding after new Tailwind classes are added |
+| `businessbuddies-worker.js` | The Cloudflare Worker: AI scans, partner sync, trial and subscription checks |
 | `wrangler.example.toml` | Example worker config (KV, Durable Object, secrets list) |
 
 ## App: GitHub Pages
@@ -29,7 +30,7 @@ A mobile-friendly project ledger and inventory tracking app for partners who fli
 2. Paste the new `businessbuddies-worker.js` into the worker and deploy.
 3. Optional but recommended: turn on the Durable Object so two phones can never overwrite each other. Copy `wrangler.example.toml` to `wrangler.toml`, put in your KV namespace id, and run `npx wrangler deploy`. Rooms already in KV move over by themselves the first time they are used.
 
-**How the trial and subscription work now.** The worker, not the phone, keeps each install's 14-day trial clock and paid status. After the trial the AI routes and anything that changes shared data return "trial ended"; viewing, exporting, leaving a project and recovering access stay open. The 300 AI scans a month are counted per install on the server, and only after Gemini answers.
+**How the trial and subscription work now.** The worker, not the phone, keeps each install's 7-day trial clock and paid status. After the trial the AI routes and anything that changes shared data return "trial ended"; viewing, exporting, leaving a project and recovering access stay open. The 300 AI scans a month are counted per install on the server, and only after Gemini answers.
 
 **Giving a tester (or yourself) paid access.** In the app, open the plan screen (the Trial/Pro pill) and copy the **Support ID**. Then, with `ADMIN_SECRET` set on the worker:
 

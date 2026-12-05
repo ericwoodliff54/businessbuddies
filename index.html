@@ -2,17 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>deild • Clear Splits. Shared Growth.</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./tailwind.css">
+  <link rel="stylesheet" href="./fonts.css">
   <style>
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
+    .plan-card { border-color: #334155; background: #0f172a; }
+    body.light-mode .plan-card { border-color: #cbd5e1; background: #ffffff; }
+    body.light-mode .plan-card[aria-checked="true"] { border-color: #0284c7; background: #e0f2fe; box-shadow: 0 0 0 1px #0284c7 inset; }
+    body.light-mode .plan-card .text-slate-300, body.light-mode .plan-card .text-slate-400 { color: #475569 !important; }
+    .plan-card[aria-checked="true"] { border-color: #0ea5e9; background: rgba(14,165,233,.12); box-shadow: 0 0 0 1px #0ea5e9 inset; }
     .bb-action { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 13px; border-radius: 12px; background: #0369a1; color: #fff; font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; border: 0; transition: background .15s; }
     .bb-action:hover { background: #075985; }
     body.light-mode .bb-action, body.light-mode .bb-action span { color: #fff !important; }
@@ -44,25 +48,6 @@
       animation: pulseGlow 3s ease-in-out infinite;
     }
   </style>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#ecfdf5',
-              100: '#d1fae5',
-              400: '#34d399',
-              500: '#10b981',
-              600: '#059669',
-              700: '#0369a1',
-            }
-          }
-        }
-      }
-    }
-  </script>
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
@@ -178,7 +163,7 @@
     body.light-mode .tab-ico span { color: #ffffff !important; }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/polyfill.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="./qrcode.min.js"></script>
   <style id="bbPolish">
     :root { --bb-pos:#34d399; --bb-neg:#fb7185; --bb-ease:cubic-bezier(.2,.8,.2,1); }
     @keyframes bbRise { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
@@ -365,8 +350,9 @@
             <!-- Dynamically populated via JS -->
           </div>
           <div class="text-[11px] text-slate-400 bg-slate-900/60 p-2 rounded-lg border border-slate-800/80 leading-relaxed">
-            <strong>How it's split:</strong> Money someone paid out of pocket (U-Hauls, unit bids) is counted back to that person first. What's left after expenses is the profit (or loss), which is divided by your split percentages. Nothing is paid automatically; Settle Up shows who should pay whom.
+            <strong>How it's split:</strong> Money someone paid out of pocket (U-Hauls, unit bids) is counted back to that person first. What's left after expenses is the profit (or loss), which is divided by your split percentages. Nothing is paid automatically; Settle Up shows who should pay whom. Item costs are not added on top, so the same money is never counted twice: anything you paid for goes under Expenses.
           </div>
+          <div id="costMismatchNote" class="hidden text-[11px] text-amber-200 bg-amber-500/10 border border-amber-500/30 p-2 rounded-lg leading-relaxed" role="status"></div>
         </div>
       </div>
      </div>
@@ -758,10 +744,12 @@
             <label for="itemInputCost" class="block font-semibold text-slate-300 mb-1">Cost <span class="text-slate-500 font-normal">(optional)</span></label>
             <div class="relative">
               <span class="absolute left-3 top-2 text-slate-500 font-bold">$</span>
-              <input type="number" step="0.01" min="0" id="itemInputCost" placeholder="0.00" class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-7 pr-3 py-2 text-white mono font-semibold placeholder-slate-500 focus:outline-none focus:border-sky-500 transition">
+              <input type="number" step="0.01" min="0" id="itemInputCost" aria-describedby="itemCostHint" placeholder="0.00" class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-7 pr-3 py-2 text-white mono font-semibold placeholder-slate-500 focus:outline-none focus:border-sky-500 transition">
             </div>
           </div>
         </div>
+
+        <p id="itemCostHint" class="text-[11px] text-slate-500 -mt-1 leading-snug">Cost is only used for item profit and cash tied up. To split what you paid between partners, log it under Expenses.</p>
 
         <div>
           <label for="itemInputQty" class="block font-semibold text-slate-300 mb-1">Quantity <span class="text-slate-500 font-normal">(price and cost above are each)</span></label>
@@ -1338,7 +1326,7 @@
     // --- DEFAULT INITIAL STATE & SAMPLE DATA ---
     const STORAGE_KEY = 'businessbuddies_state_v1';
     const PROFILE_KEY = 'businessbuddies_profile_v1';
-    const TRIAL_DAYS = 14;
+    const TRIAL_DAYS = 7;
     const AI_MONTHLY_CAP = 300;
 
     // Turns any text that came from a user, a partner's synced ledger, or the AI into plain text before it goes into innerHTML.
@@ -1687,6 +1675,52 @@
         reader.readAsDataURL(file);
       });
     }
+
+    // --- BILLING ---
+    // One place that knows how to charge. The app only calls Billing.purchase / restore / manage, so the store wiring lives here.
+    // The paid status itself always comes from the worker (RevenueCat tells the worker through a webhook), never from the phone.
+    // Setup once the native build exists: add the RevenueCat Capacitor plugin (@revenuecat/purchases-capacitor), put the
+    // Android public SDK key below, and make a RevenueCat offering with a monthly and an annual package.
+    const BILLING = {
+      trialDays: 7,
+      rcPublicKey: '',                         // RevenueCat Android public SDK key (starts with goog_). Empty = billing not set up yet.
+      plans: {
+        yearly:  { id: 'yearly',  price: '$35.99', per: 'year',  rcPackage: 'annual',  button: 'Subscribe: $35.99 a year' },
+        monthly: { id: 'monthly', price: '$3.99',  per: 'month', rcPackage: 'monthly', button: 'Subscribe: $3.99 a month' }
+      },
+      manageUrl: 'https://play.google.com/store/account/subscriptions',
+      isNative() { try { return !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()); } catch (e) { return false; } },
+      plugin() { return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Purchases) || null; },
+      available() { return this.isNative() && !!this.plugin() && !!this.rcPublicKey; },
+      async configure(appUserID) {
+        if (!this.available() || this._configured === appUserID) return this.available();
+        try { await this.plugin().configure({ apiKey: this.rcPublicKey, appUserID }); this._configured = appUserID; return true; }
+        catch (e) { console.error('Billing configure failed', e); return false; }
+      },
+      // Returns { ok:true } | { cancelled:true } | { error:'message' }
+      async purchase(planId, appUserID) {
+        if (!this.available()) return { error: 'unavailable' };
+        if (!(await this.configure(appUserID))) return { error: 'Could not reach the store. Try again in a moment.' };
+        try {
+          const offerings = await this.plugin().getOfferings();
+          const cur = offerings && offerings.current;
+          const pkg = cur && cur[this.plans[planId].rcPackage];
+          if (!pkg) return { error: 'That plan is not available right now.' };
+          await this.plugin().purchasePackage({ aPackage: pkg });
+          return { ok: true };
+        } catch (e) {
+          if (e && (e.userCancelled || e.code === '1' || e.code === 1)) return { cancelled: true };
+          return { error: (e && e.message) || 'The purchase did not go through.' };
+        }
+      },
+      async restore(appUserID) {
+        if (!this.available()) return { error: 'unavailable' };
+        if (!(await this.configure(appUserID))) return { error: 'Could not reach the store. Try again in a moment.' };
+        try { await this.plugin().restorePurchases(); return { ok: true }; }
+        catch (e) { return { error: (e && e.message) || 'Restore did not work.' }; }
+      },
+      manage() { try { window.open(this.manageUrl, '_blank', 'noopener'); } catch (e) {} }
+    };
 
     // --- APP CONTROLLER ---
     class AppController {
@@ -2532,7 +2566,7 @@
               const st = document.getElementById('aiStatus'); if (st) st.textContent = 'Photo attached';
               // Only the AI Scan button spends a scan. Take Photo just attaches the picture.
               if (withAi) {
-                if (!this.getWorkerUrl()) this.showToast('Set your Cloudflare Worker URL in the Partners tab to use AI scans');
+                if (!this.getWorkerUrl()) this.showToast('Cannot reach deild right now. Check your connection and try again.');
                 else this.identifyItemWithAI(false);
               }
             } catch (err) {
@@ -2733,7 +2767,7 @@
             e.target.value = '';
             if (!file) return;
             if (!this.requireActive('use AI scans')) return;
-            if (!this.getWorkerUrl()) { this.showToast('Set your Cloudflare Worker URL in Partners tab first'); return; }
+            if (!this.getWorkerUrl()) { this.showToast('Cannot reach deild right now. Check your connection and try again.'); return; }
             try {
               const compressed = await compressImageFile(file, 1200, 0.82);
               openExpenseModal();
@@ -3048,16 +3082,11 @@
         if (this.tierPillBtn) this.tierPillBtn.addEventListener('click', () => this.openProModal());
         { const pb = document.getElementById('planRowBtn'); if (pb) pb.addEventListener('click', () => { this.projectModal.classList.add('hidden'); this.openProModal(); }); }
         if (this.closeProModalBtn) this.closeProModalBtn.addEventListener('click', () => { this.proModal.classList.add('hidden'); const n = document.getElementById('proOpenNote'); if (n) n.classList.add('hidden'); });
-        if (this.startTrialBtn) {
-          this.startTrialBtn.addEventListener('click', () => {
-            this.showToast('Subscriptions open once the store version is live (billing runs through RevenueCat).');
-          });
-        }
-        if (this.restoreProBtn) {
-          this.restoreProBtn.addEventListener('click', () => {
-            this.showToast('Store purchase restore connects via RevenueCat in native build');
-          });
-        }
+        document.querySelectorAll('#planPicker .plan-card').forEach((card) => {
+          card.addEventListener('click', () => this.selectPlan(card.dataset.plan));
+        });
+        if (this.startTrialBtn) this.startTrialBtn.addEventListener('click', () => this.handleSubscribe());
+        if (this.restoreProBtn) this.restoreProBtn.addEventListener('click', () => this.handleRestore());
 
         if (this.settleInputAmount) {
           this.settleInputAmount.addEventListener('input', () => this.updateSettlePaymentLink());
@@ -3381,7 +3410,7 @@
         if (!this.requireActive('use AI scans')) return;
         const workerUrl = this.getWorkerUrl();
         if (!workerUrl) {
-          this.showToast('Set your Cloudflare Worker URL in Partners tab first');
+          this.showToast('Cannot reach deild right now. Check your connection and try again.');
           return;
         }
         const imgData = this.receiptPreviewImg?.src || '';
@@ -3564,7 +3593,7 @@
         if (!this.requireActive('share this project')) return;
         const workerUrl = this.getWorkerUrl();
         if (!workerUrl) {
-          this.showToast('Save your Cloudflare Worker URL first');
+          this.showToast('Cannot reach deild right now. Check your connection and try again.');
           return;
         }
         const proj = this.getActiveProject();
@@ -3640,7 +3669,7 @@
         if (!this.requireActive('join a shared project')) return;
         const workerUrl = this.getWorkerUrl();
         if (!workerUrl) {
-          this.showToast('Save your Cloudflare Worker URL first');
+          this.showToast('Cannot reach deild right now. Check your connection and try again.');
           return;
         }
         const raw = (rawInput || '').trim();
@@ -4497,7 +4526,7 @@
 
       openAsk() {
         if (!this.requireActive('use AI')) return;
-        if (!this.getWorkerUrl()) { this.showToast('Set your Cloudflare Worker URL in Partners tab first'); return; }
+        if (!this.getWorkerUrl()) { this.showToast('Cannot reach deild right now. Check your connection and try again.'); return; }
         const pid = this.getActiveProject().id;
         if (this.askProjectId !== pid) { this.askProjectId = pid; this.askLog = []; document.getElementById('askMessages').innerHTML = ''; }
         const box = document.getElementById('askMessages');
@@ -4532,7 +4561,7 @@
         if (!q || this.askBusy) return;
         if (!this.requireActive('use AI')) return;
         const workerUrl = this.getWorkerUrl();
-        if (!workerUrl) { this.showToast('Set your Cloudflare Worker URL in Partners tab first'); return; }
+        if (!workerUrl) { this.showToast('Cannot reach deild right now. Check your connection and try again.'); return; }
         this.askBusy = true;
         document.getElementById('askChips').innerHTML = '';
         document.getElementById('askInput').value = '';
@@ -5393,7 +5422,7 @@
         this.renderAiLog(); m.classList.remove('hidden');
       }
 
-      // Paid app: 14-day trial, then read-only (viewing and exporting stay free). No free tier.
+      // Paid app: 7-day trial, then read-only (viewing and exporting stay free). No free tier.
       getTierState() {
         const ent = this.getEntitlement();
         let status, trialDaysLeft;
@@ -5402,7 +5431,7 @@
           trialDaysLeft = Math.max(0, Math.ceil((ent.trialEndsAt - now) / 86400000));
           status = ent.paidUntil > now ? 'pro' : (now < ent.trialEndsAt ? 'trial' : 'expired');
         } else {
-          // The worker has not been reached yet (first launch offline). A local 14-day clock keeps the app usable until it is.
+          // The worker has not been reached yet (first launch offline). A local 7-day clock keeps the app usable until it is.
           let trialStart = parseInt(localStorage.getItem('businessbuddies_trial_start') || '0', 10);
           if (!trialStart) { trialStart = Date.now(); try { localStorage.setItem('businessbuddies_trial_start', String(trialStart)); } catch (e) {} }
           trialDaysLeft = Math.max(0, Math.ceil((trialStart + TRIAL_DAYS * 86400000 - Date.now()) / 86400000));
@@ -5439,6 +5468,7 @@
           } }
         const sid = document.getElementById('supportIdLabel');
         if (sid) { const e = this.getEntitlement(); sid.textContent = e && e.installId ? 'Support ID: ' + e.installId : ''; }
+        if (this.proModal && !this.proModal.classList.contains('hidden')) this.renderPaywall();
         if (this.proPlanLabel) {
           this.proPlanLabel.textContent = status === 'pro' ? 'Pro Active' : (status === 'trial' ? `Free Trial (${trialDaysLeft} days left)` : 'Trial ended (view and export only)');
         }
@@ -5466,9 +5496,73 @@
         }, 2600);
       }
 
+      // ---- Paywall: plan choice, purchase and restore (the store part lives in BILLING) ----
+      selectPlan(planId) {
+        if (!BILLING.plans[planId]) planId = 'yearly';
+        this.selectedPlan = planId;
+        document.querySelectorAll('#planPicker .plan-card').forEach((c) => c.setAttribute('aria-checked', c.dataset.plan === planId ? 'true' : 'false'));
+        this.renderPaywall();
+      }
+      renderPaywall() {
+        if (!this.selectedPlan) this.selectedPlan = 'yearly';
+        const { status, trialDaysLeft } = this.getTierState();
+        const plan = BILLING.plans[this.selectedPlan];
+        const picker = document.getElementById('planPicker');
+        if (picker) picker.classList.toggle('hidden', status === 'pro');
+        if (this.startTrialBtn) this.startTrialBtn.textContent = status === 'pro' ? 'Manage subscription' : plan.button;
+        if (this.restoreProBtn) this.restoreProBtn.classList.toggle('hidden', status === 'pro');
+        const d = document.getElementById('planDisclosure');
+        if (d) {
+          if (status === 'pro') d.textContent = 'Change or cancel any time in Google Play, under Subscriptions.';
+          else {
+            const lead = status === 'trial' ? `Your ${BILLING.trialDays}-day free trial has ${trialDaysLeft} day${trialDaysLeft === 1 ? '' : 's'} left, and you are not charged until you subscribe. ` : '';
+            d.textContent = lead + `Subscribe for ${plan.price} per ${plan.per}. Payment is charged to your Google Play account when you confirm. The subscription renews automatically at the same price unless you cancel at least 24 hours before the period ends. Manage or cancel any time in Google Play, under Subscriptions. You can always view and export your data.`;
+          }
+        }
+      }
+      async whenSessionReady() {
+        await this.ensureSession();
+        const e = this.getEntitlement();
+        return e && e.installId ? e.installId : '';
+      }
+      // After a purchase the store tells RevenueCat, RevenueCat tells the worker. That takes a moment, so ask the worker a few times.
+      async waitForPaidStatus() {
+        for (let i = 0; i < 8; i++) {
+          await this.ensureSession();
+          if (this.getTierState().status === 'pro') return true;
+          await new Promise((r) => setTimeout(r, 1500));
+        }
+        return false;
+      }
+      async handleSubscribe() {
+        if (this.getTierState().status === 'pro') { BILLING.manage(); return; }
+        if (!BILLING.available()) { this.showToast('Subscriptions open once the store version is live.'); return; }
+        const btn = this.startTrialBtn; const label = btn.textContent;
+        btn.disabled = true; btn.textContent = 'Working...';
+        try {
+          const id = await this.whenSessionReady();
+          if (!id) { this.showToast('Cannot reach deild right now. Check your connection and try again.'); return; }
+          const r = await BILLING.purchase(this.selectedPlan || 'yearly', id);
+          if (r.cancelled) return;
+          if (r.error) { this.showToast(r.error); return; }
+          const ok = await this.waitForPaidStatus();
+          this.showToast(ok ? 'You are subscribed. Thank you!' : 'Purchase received. It can take a minute to show up. Reopen the app if it does not.');
+        } finally { btn.disabled = false; this.renderPaywall(); }
+      }
+      async handleRestore() {
+        if (!BILLING.available()) { this.showToast('Restoring purchases is available in the store version.'); return; }
+        const id = await this.whenSessionReady();
+        if (!id) { this.showToast('Cannot reach deild right now. Check your connection and try again.'); return; }
+        const r = await BILLING.restore(id);
+        if (r.error) { this.showToast(r.error); return; }
+        const ok = await this.waitForPaidStatus();
+        this.showToast(ok ? 'Your subscription is restored.' : 'No active subscription was found for this Google Play account.');
+      }
+
       openProModal(reason = '') {
         if (reason) { const n = document.getElementById('proOpenNote'); if (n) n.classList.add('hidden'); }
         this.renderTierPill();
+        this.renderPaywall();
         if (reason) this.showToast(reason);
         if (this.proModal) this.proModal.classList.remove('hidden');
       }
@@ -5502,6 +5596,17 @@
       renderHeroAndSettlement() {
         const project = this.getActiveProject();
         const math = this.calculateSettlement(project);
+
+        { // Item costs are informational. If they add up to more than the logged expenses, some spending is not being split.
+          const note = document.getElementById('costMismatchNote');
+          if (note) {
+            const itemCosts = project.items.reduce((a, i) => a + ((i.cost === null || i.cost === undefined) ? 0 : Number(i.cost) * (i.qty || 1)), 0);
+            if (itemCosts > math.totalExpenses + 0.5) {
+              note.textContent = `Your items list $${itemCosts.toFixed(2)} in costs but only $${math.totalExpenses.toFixed(2)} is logged under Expenses. Costs that are not logged as expenses are not counted in the split.`;
+              note.classList.remove('hidden');
+            } else note.classList.add('hidden');
+          }
+        }
 
         this.elHeroGrossSales.textContent = `$${math.grossSales.toFixed(2)}`;
         this.elHeroTotalExpenses.textContent = `$${math.totalExpenses.toFixed(2)}`;
@@ -6685,10 +6790,10 @@
 
       <div id="proOpenNote" class="hidden text-xs font-semibold text-amber-200 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-center"></div>
       <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2 text-xs text-slate-300">
-        <div class="flex items-center gap-2"><span class="text-sky-400">Done</span> <span><strong>Partner Sync</strong> with logged changes and two-sided payment confirmation</span></div>
-        <div class="flex items-center gap-2"><span class="text-sky-400">Done</span> <span><strong>AI scans for receipts, items and hauls</strong> (up to 300 a month)</span></div>
-        <div class="flex items-center gap-2"><span class="text-sky-400">Done</span> <span><strong>Unlimited partners and projects</strong></span></div>
-        <div class="flex items-center gap-2"><span class="text-sky-400">Done</span> <span><strong>One-Tap CSV & Tax-Summary Export</strong> (always free to use)</span></div>
+        <div class="flex items-center gap-2"><svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg> <span><strong>Partner Sync</strong> with logged changes and two-sided payment confirmation</span></div>
+        <div class="flex items-center gap-2"><svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg> <span><strong>AI scans for receipts, items and hauls</strong> (up to 300 a month)</span></div>
+        <div class="flex items-center gap-2"><svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg> <span><strong>Unlimited partners and projects</strong></span></div>
+        <div class="flex items-center gap-2"><svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg> <span><strong>One-Tap CSV & Tax-Summary Export</strong> (always free to use)</span></div>
       </div>
 
       <div id="proStatusBanner" class="text-xs text-center text-slate-400 bg-slate-950/60 border border-slate-800 rounded-xl p-2.5">
@@ -6697,13 +6802,27 @@
       </div>
 
       <div class="space-y-2">
-        <button type="button" id="startTrialBtn" class="bb-action w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-500 hover:from-sky-400 hover:to-blue-400 text-white font-extrabold text-xs transition shadow-lg">
-          Subscribe: $3.99/mo or $35.99/yr (save 25%)
+        <div id="planPicker" class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Choose a plan">
+          <button type="button" role="radio" aria-checked="true" data-plan="yearly" class="plan-card relative text-left rounded-xl border p-3 min-h-[88px] transition">
+            <span class="absolute -top-2 right-2 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400 text-slate-900">Save 25%</span>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Yearly</div>
+            <div class="text-xl font-extrabold text-white mono" data-price="yearly">$35.99</div>
+            <div class="text-[11px] text-slate-400">per year, about $3.00 a month</div>
+          </button>
+          <button type="button" role="radio" aria-checked="false" data-plan="monthly" class="plan-card relative text-left rounded-xl border p-3 min-h-[88px] transition">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Monthly</div>
+            <div class="text-xl font-extrabold text-white mono" data-price="monthly">$3.99</div>
+            <div class="text-[11px] text-slate-400">per month</div>
+          </button>
+        </div>
+        <button type="button" id="startTrialBtn" style="color:#fff !important" class="bb-action w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-500 hover:from-sky-400 hover:to-blue-400 text-white font-extrabold text-sm transition shadow-lg">
+          Subscribe
         </button>
         <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-          <button type="button" id="restoreProBtn" class="hover:text-white underline">Restore Purchases</button>
-          <a href="https://twinravensdigital.com/deild-privacy.html" target="_blank" rel="noopener" class="hover:text-white underline">Privacy & Terms</a>
+          <button type="button" id="restoreProBtn" class="hover:text-white underline min-h-[36px]">Restore Purchases</button>
+          <a href="https://twinravensdigital.com/deild-privacy.html" target="_blank" rel="noopener" class="hover:text-white underline">Privacy &amp; Terms</a>
         </div>
+        <p id="planDisclosure" class="text-[10px] text-slate-500 leading-relaxed"></p>
       </div>
 
       <p class="text-[10px] text-slate-500 leading-relaxed">

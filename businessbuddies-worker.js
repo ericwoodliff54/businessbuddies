@@ -29,7 +29,7 @@ const MAX_BODY_BYTES = 12_000_000;
 const MAX_SYNC_PROJECT_CHARS = 8_000_000;
 const ROOM_TTL_SECONDS = 60 * 60 * 24 * 365; // a room that nobody touches for a year is removed; every push renews it
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
-const TRIAL_DAYS = 14;
+const TRIAL_DAYS = 7;
 const DAY_MS = 86400000;
 const MAX_NEW_INSTALLS_PER_IP_PER_DAY = 10;
 const RESET_HOLD_MS = 48 * 60 * 60 * 1000; // a lost-phone reset by a partner waits this long so the real owner of the slot can object
@@ -473,12 +473,23 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
     if (!safeEqual(request.headers.get('Authorization') || '', env.REVENUECAT_WEBHOOK_AUTH)) return jsonResponse({ error: 'Not allowed.' }, 401);
     const parsed = await readJson(request);
     const ev = (parsed.body && parsed.body.event) || {};
-    const installId = String(ev.app_user_id || '');
+    const installId = String(ev.app_user_id || (Array.isArray(ev.transferred_to) ? ev.transferred_to[0] : '') || '');
     if (!/^[A-Za-z0-9-]{12,64}$/.test(installId)) return jsonResponse({ ok: true, ignored: true });
     const rec = await getInstall(env, installId);
     if (!rec) return jsonResponse({ ok: true, ignored: true });
     const exp = Number(ev.expiration_at_ms) || 0;
     if (['INITIAL_PURCHASE', 'RENEWAL', 'PRODUCT_CHANGE', 'UNCANCELLATION', 'NON_RENEWING_PURCHASE'].includes(ev.type)) rec.paidUntil = Math.max(rec.paidUntil || 0, exp);
+    else if (ev.type === 'TRANSFER') {
+      // The subscription moved to another app user id (new phone, reinstall, restore). Carry the paid time across and take it from the old id.
+      const from = (Array.isArray(ev.transferred_from) ? ev.transferred_from : []).map(String).filter((id) => /^[A-Za-z0-9-]{12,64}$/.test(id) && id !== installId);
+      let carried = 0;
+      for (const fid of from) {
+        const old = await getInstall(env, fid);
+        if (old && old.paidUntil > Date.now()) { carried = Math.max(carried, old.paidUntil); old.paidUntil = 0; await putInstall(env, fid, old); }
+      }
+      if (carried) { rec.paidUntil = Math.max(rec.paidUntil || 0, carried); await putInstall(env, installId, rec); }
+      return jsonResponse({ ok: true, transferred: !!carried });
+    }
     else if (ev.type === 'EXPIRATION') rec.paidUntil = Math.min(rec.paidUntil || 0, Number(ev.event_timestamp_ms) || Date.now());
     else return jsonResponse({ ok: true, ignored: true });
     await putInstall(env, installId, rec);
