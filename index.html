@@ -451,7 +451,7 @@
           <label id="batchHaulLabel" class="bb-action flex-1" for="batchHaulPhotoInput" title="Batch Haul Scan" aria-label="Batch Haul Scan" style="min-height:52px">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 12h10"></path></svg>
             <span>Batch Haul Scan</span>
-            <input type="file" id="batchHaulPhotoInput" accept="image/*" class="hidden">
+            <input type="file" id="batchHaulPhotoInput" accept="image/*" capture="environment" class="hidden">
           </label>
           <button id="openAddItemModalBtn" type="button" class="bb-action flex-1" title="Add Item" aria-label="Add Item" style="min-height:52px">
             <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"></path></svg>
@@ -6696,7 +6696,7 @@
           if (!input || !/^image\//.test(input.getAttribute('accept') || '')) return;
           e.preventDefault(); e.stopPropagation();
           try {
-            const photo = await CamPlugin.getPhoto({ quality: 90, resultType: 'dataUrl', source: input.hasAttribute('capture') ? 'CAMERA' : 'PHOTOS', correctOrientation: true, width: 2000, height: 2000 });
+            const photo = await CamPlugin.getPhoto({ quality: 90, resultType: 'dataUrl', source: input.hasAttribute('capture') ? 'CAMERA' : (input.id === 'itemInputPhotoGallery' ? 'PHOTOS' : 'PROMPT'), correctOrientation: true, width: 2000, height: 2000 });
             if (!photo || !photo.dataUrl) return;
             const blob = await (await fetch(photo.dataUrl)).blob();
             const dt = new DataTransfer();
