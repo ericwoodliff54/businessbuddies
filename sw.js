@@ -1,4 +1,4 @@
-const CACHE_NAME = 'deild-v70';
+const CACHE_NAME = 'deild-v71';
 const ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const ASSETS = [
   './tailwind.css',
   './fonts.css',
   './qrcode.min.js',
+  './jsqr.min.js',
   './plus-jakarta-sans-latin-400-normal.woff2',
   './plus-jakarta-sans-latin-500-normal.woff2',
   './plus-jakarta-sans-latin-600-normal.woff2',
@@ -26,10 +27,8 @@ const ASSETS = [
 ];
 
 // Files the app loads from other websites. They are saved the first time the phone is online so the app also opens offline.
-const CDN_URLS = [
-  'https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/polyfill.min.js'
-];
-const CDN_HOSTS = ['cdn.jsdelivr.net'];
+const CDN_URLS = [];
+const CDN_HOSTS = [];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(

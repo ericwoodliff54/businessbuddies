@@ -130,6 +130,19 @@
       background-color: #e0e7ff !important;
       border-color: #a5b4fc !important;
     }
+    /* Light-mode contrast for the pastel pills and alerts (they were made for the dark theme) */
+    body.light-mode .text-rose-300 { color: #be123c !important; }
+    body.light-mode .text-emerald-300 { color: #047857 !important; }
+    body.light-mode .text-amber-200, body.light-mode .text-amber-400 { color: #92400e !important; }
+    body.light-mode .text-cyan-300 { color: #0e7490 !important; }
+    body.light-mode .bg-rose-500\/20, body.light-mode .bg-rose-500\/10 { background-color: #ffe4e6 !important; }
+    body.light-mode .border-rose-500\/30, body.light-mode .border-rose-500\/40 { border-color: #fda4af !important; }
+    body.light-mode .bg-amber-500\/10, body.light-mode .bg-amber-500\/20 { background-color: #fef3c7 !important; }
+    body.light-mode .border-amber-500\/30, body.light-mode .border-amber-500\/40 { border-color: #fcd34d !important; }
+    body.light-mode .bg-emerald-500\/20, body.light-mode .bg-emerald-500\/10 { background-color: #d1fae5 !important; }
+    body.light-mode .border-sky-500\/30, body.light-mode .border-sky-500\/40 { border-color: #7dd3fc !important; }
+    /* The two status pills on the profit card: same size, same weight */
+    .bb-pill { display: inline-block; max-width: 100%; font-size: 11px; line-height: 20px; font-weight: 700; padding: 0 10px; border-radius: 9999px; border: 1px solid; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     body.light-mode .text-rose-400 {
       color: #be123c !important;
     }
@@ -162,7 +175,7 @@
     body.light-mode #openAddItemModalBtn, body.light-mode #openAddItemModalBtn span { color: #ffffff !important; }
     body.light-mode .tab-ico span { color: #ffffff !important; }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3/dist/iife/polyfill.min.js"></script>
+  <script src="./jsqr.min.js"></script>
   <script src="./qrcode.min.js"></script>
   <style id="bbPolish">
     :root { --bb-pos:#34d399; --bb-neg:#fb7185; --bb-ease:cubic-bezier(.2,.8,.2,1); }
@@ -291,13 +304,12 @@
     <!-- Compact profit bar (tap to expand) -->
     <div class="max-w-4xl mx-auto px-4 pb-2.5">
      <div id="heroCard" class="bg-slate-800/80 border border-slate-700 rounded-2xl overflow-hidden">
-      <button id="heroToggleBtn" type="button" aria-expanded="false" aria-controls="heroDetails" aria-label="Show or hide profit details" class="w-full min-h-[64px] flex items-center gap-3 hover:bg-white/5 px-4 py-2.5 text-left transition">
-        <span class="flex flex-col min-w-0">
-          <span class="flex items-center gap-2"><span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Net profit</span><span id="heroProfitBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">Profitable</span></span>
-          <span id="compactNetProfit" class="text-2xl font-extrabold mono text-sky-400 leading-tight">$0.00</span>
-        </span>
-        <span class="flex-1 min-w-0 flex justify-end">
-          <span id="compactSettlement" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 truncate max-w-full">Calculating...</span>
+      <button id="heroToggleBtn" type="button" aria-expanded="false" aria-controls="heroDetails" aria-label="Show or hide profit details" class="w-full min-h-[64px] flex items-center gap-2 hover:bg-white/5 px-3.5 py-2.5 text-left transition">
+        <span class="flex-1 min-w-0 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-0.5">
+          <span class="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Net profit</span>
+          <span class="justify-self-end max-w-full min-w-0"><span id="heroProfitBadge" class="bb-pill bg-sky-500/20 text-sky-300 border-sky-500/30">Profitable</span></span>
+          <span id="compactNetProfit" class="text-[22px] font-extrabold mono text-sky-400 leading-tight">$0.00</span>
+          <span class="justify-self-end max-w-full min-w-0"><span id="compactSettlement" class="bb-pill bg-slate-800 text-slate-300 border-slate-700">Calculating...</span></span>
         </span>
         <span id="heroChevron" class="text-slate-400 transition-transform"><svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M19 9l-7 7-7-7"></path></svg></span>
       </button>
@@ -1378,9 +1390,9 @@
     const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x)) ? Object.keys(x).sort().reduce((o, key) => { o[key] = x[key]; return o; }, {}) : x);
     // The copy of a project that is shared with a partner: everything except this phone's own sync settings.
     const syncView = (proj) => { const c = cloneJson(proj); delete c.sync; return c; };
-    // Projects shared with the v2 worker know which partner this phone belongs to. Older shared projects only have a shared secret.
+    // Every shared project belongs to a partner on this phone. The old single shared secret is no longer accepted by the worker.
     const isSharedMember = (proj) => !!(proj && proj.sync && proj.sync.memberId);
-    const syncHeaders = (sync) => (sync && sync.memberId) ? { 'X-Member-Key': sync.secret } : { 'X-Sync-Secret': sync.secret };
+    const syncHeaders = (sync) => ({ 'X-Member-Key': sync && sync.secret });
     const timeAgo = (iso) => {
       const sec = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
       if (!Number.isFinite(sec)) return '';
@@ -3751,12 +3763,7 @@
 
       async syncPullRequest(workerUrl, sync) {
         const url = `${workerUrl}/sync/pull?code=${encodeURIComponent(sync.code)}`;
-        try {
-          return await this.workerFetch(url, { headers: syncHeaders(sync) });
-        } catch (e) {
-          if (sync.memberId) throw e;
-          return await this.workerFetch(`${url}&secret=${encodeURIComponent(sync.secret)}`); // very old workers only
-        }
+        return await this.workerFetch(url, { headers: syncHeaders(sync) });
       }
 
       markAccessLost(proj, message) {
@@ -4259,8 +4266,8 @@
           this.stopJoinSyncScanner();
           return;
         }
-        if (!('BarcodeDetector' in window)) {
-          this.showToast('QR scanner unavailable on this browser');
+        if (typeof jsQR !== 'function') {
+          this.showToast('QR scanner unavailable on this device');
           return;
         }
         try {
@@ -4271,18 +4278,31 @@
           });
           this.joinSyncVideo.srcObject = this.joinSyncStream;
           await this.joinSyncVideo.play();
-          const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+          // jsQR is plain JavaScript, so this works the same in a browser and in the Android app, with no download.
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          let lastTry = 0;
           const scanLoop = async () => {
             if (!this.joinSyncStream) return;
-            try {
-              const codes = await detector.detect(this.joinSyncVideo);
-              if (codes && codes.length > 0 && /^BB_(SYNC|INVITE):/.test(codes[0].rawValue)) {
-                const raw = codes[0].rawValue;
-                this.stopJoinSyncScanner();
-                await this.joinSyncFromToken(raw);
-                return;
-              }
-            } catch {}
+            const now = Date.now();
+            const v = this.joinSyncVideo;
+            if (now - lastTry > 150 && v.videoWidth) {
+              lastTry = now;
+              try {
+                const scale = Math.min(1, 640 / v.videoWidth);
+                canvas.width = Math.round(v.videoWidth * scale);
+                canvas.height = Math.round(v.videoHeight * scale);
+                ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+                const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+                if (code && /^BB_(SYNC|INVITE):/.test(code.data)) {
+                  const raw = code.data;
+                  this.stopJoinSyncScanner();
+                  await this.joinSyncFromToken(raw);
+                  return;
+                }
+              } catch {}
+            }
             this.joinSyncLoopId = requestAnimationFrame(scanLoop);
           };
           this.joinSyncLoopId = requestAnimationFrame(scanLoop);
@@ -4636,15 +4656,15 @@
         const a = this._ent && this._ent.ai;
         if (!a || !(a.cap > 0)) return '';
         const left = Math.max(0, a.cap - (a.used || 0));
-        return `${left} of ${a.cap} scans left this month.`;
+        return a.period === 'trial' ? `${left} of ${a.cap} trial scans left.` : `${left} of ${a.cap} scans left this month.`;
       }
       refreshAiLeft() { const el = document.getElementById('aiLeftText'); if (el) el.textContent = this.aiLeftText(); }
 
-      async identifyItemWithAI(auto = false, titleOnly = '') {
+      async identifyItemWithAI(auto = false) {
         if (!this.requireActive('use AI scans')) return;
         const workerUrl = this.getWorkerUrl();
         const imgData = this.photoPreviewImg?.src || '';
-        if (!titleOnly && !imgData.startsWith('data:image/')) {
+        if (!imgData.startsWith('data:image/')) {
           this.showToast('Attach an item photo first');
           return;
         }
@@ -4652,7 +4672,7 @@
         const status = document.getElementById('aiStatus');
         const orig = btn.textContent;
         btn.disabled = true;
-        if (status) status.textContent = titleOnly ? 'Estimating a price...' : 'Looking at your photo...';
+        if (status) status.textContent = 'Looking at your photo...';
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 25000);
         try {
@@ -4660,7 +4680,7 @@
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             signal: controller.signal,
-            body: JSON.stringify(titleOnly ? { title: titleOnly } : { imageBase64: imgData, mimeType: 'image/jpeg' })
+            body: JSON.stringify({ imageBase64: imgData, mimeType: 'image/jpeg' })
           });
           clearTimeout(timer);
           const data = await res.json();
@@ -4677,11 +4697,11 @@
             if (opts.includes(it.platform)) this.itemInputPlatform.value = it.platform;
           }
           // A scan the person asked for replaces the earlier scan's details, so nothing from the last item is left behind.
-          if (!titleOnly && (it.conditionNotes || !auto)) this.itemInputNotes.value = it.conditionNotes || '';
+          if (it.conditionNotes || !auto) this.itemInputNotes.value = it.conditionNotes || '';
           if (it.listingDescription || !auto) document.getElementById('itemListingText').value = it.listingDescription || '';
           this.renderPriceHelper(it);
           this.updateCompsLink();
-          if (status) status.textContent = titleOnly ? 'Price is a guess from the product name. Check it over.' : 'Filled in. Check it over.';
+          if (status) status.textContent = 'Filled in. Check it over.';
           if (this._ent && this._ent.ai) this._ent.ai.used = (this._ent.ai.used || 0) + 1;
           this.refreshAiLeft();
           if (status) status.textContent += ' ' + this.aiLeftText();
@@ -5631,11 +5651,11 @@
         if (math.netProfit >= 0) {
           this.elHeroNetProfit.className = 'text-3xl sm:text-4xl font-extrabold mono tracking-tight bb-glow-pos';
           this.elHeroProfitBadge.textContent = 'Profitable';
-          this.elHeroProfitBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30';
+          this.elHeroProfitBadge.className = 'bb-pill bg-sky-500/20 text-sky-300 border-sky-500/30';
         } else {
           this.elHeroNetProfit.className = 'text-3xl sm:text-4xl font-extrabold mono tracking-tight bb-glow-neg';
           this.elHeroProfitBadge.textContent = 'In The Red';
-          this.elHeroProfitBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30';
+          this.elHeroProfitBadge.className = 'bb-pill bg-rose-500/20 text-rose-300 border-rose-500/30';
         }
 
         // Settlement Banner
@@ -5665,7 +5685,7 @@
         const compactSet = document.getElementById('compactSettlement');
         if (compactNet) {
           bbCountUp(compactNet, math.netProfit, (v) => (v < 0 ? '-' : '') + '$' + Math.abs(v).toFixed(2));
-          compactNet.className = `text-2xl font-extrabold mono leading-tight ${math.netProfit >= 0 ? 'bb-glow-pos' : 'bb-glow-neg'}`;
+          compactNet.className = `text-[22px] font-extrabold mono leading-tight ${math.netProfit >= 0 ? 'bb-glow-pos' : 'bb-glow-neg'}`;
           const hc = document.getElementById('heroCard');
           if (hc) { hc.classList.toggle('bb-hero-pos', math.netProfit > 0); hc.classList.toggle('bb-hero-neg', math.netProfit < 0); }
           // recovery progress
@@ -5694,7 +5714,8 @@
             cls = 'bg-amber-500/15 text-amber-300 border-amber-500/40';
           }
           compactSet.textContent = txt;
-          compactSet.className = `text-xs font-semibold px-2.5 py-1 rounded-full border truncate max-w-full ${cls}`;
+          compactSet.className = `bb-pill ${cls}`;
+          compactSet.title = txt;
         }
 
         // Render Math Breakdown
