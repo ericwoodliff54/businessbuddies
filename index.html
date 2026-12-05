@@ -70,6 +70,7 @@
       background-color: rgba(241, 245, 249, 0.96) !important;
       border-color: #cbd5e1 !important;
     }
+    body.light-mode #splitWarn { color:#9f1239 !important; background:#fff1f2 !important; border-color:#fda4af !important; }
     body.light-mode #heroCard {
       background-color: #ffffff !important;
       border-color: #cbd5e1 !important;
@@ -3642,12 +3643,23 @@
         const claimed = !!(proj.sync.members && proj.sync.members[partner.id] && proj.sync.members[partner.id].claimed);
         const go = async () => {
           try {
-            const res = await this.workerFetch(`${workerUrl}/sync/invite`, {
-              method: 'POST',
-              headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(proj.sync)),
-              body: JSON.stringify({ code: proj.sync.code, partnerId: partner.id })
-            });
-            const data = await res.json();
+            const ask = async () => {
+              const cur = this.getActiveProject();
+              const r = await this.workerFetch(`${workerUrl}/sync/invite`, {
+                method: 'POST',
+                headers: Object.assign({ 'Content-Type': 'application/json' }, syncHeaders(cur.sync)),
+                body: JSON.stringify({ code: cur.sync.code, partnerId: partner.id })
+              });
+              return { res: r, data: await r.json() };
+            };
+            let { res, data } = await ask();
+            if (!res.ok && /unknown partner/i.test(String(data.error || ''))) {
+              // A partner added a moment ago may not have reached the shared copy yet. Send it, then try once more.
+              this.showToast('Adding them to the shared project...');
+              await this.pushActiveProjectSync(true);
+              for (let i = 0; i < 20 && (this._syncBusy || (this._pushQueued && this._pushQueued.length)); i++) await new Promise((r) => setTimeout(r, 300));
+              ({ res, data } = await ask());
+            }
             if (!res.ok || !data.ok) throw new Error(data.error || 'Could not create invite');
             const text = `BB_INVITE:${proj.sync.code}:${data.token}`;
             this.inviteBoxTitle.textContent = `Invite for ${partner.name}. Have them scan this or paste the text.`;
