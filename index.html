@@ -5166,6 +5166,7 @@
         const meNow = this.getActiveUser();
         if (!payee || amt <= 0 || method === 'Cash' || project.demo || (meNow && meNow.id === payee.id)) {
           this.venmoDeepLink.classList.add('hidden');
+          if (this.venmoWebFallback) this.venmoWebFallback.classList.add('hidden');
           return;
         }
         const rawPayee = project.partners.find(p => p.id === payee.id) || payee;
@@ -5176,10 +5177,26 @@
         const note = encodeURIComponent('deild: ' + project.name);
 
         this.venmoDeepLink.onclick = null;
+        this.venmoDeepLink.target = '_blank';
+        if (!this.venmoWebFallback) {
+          const fb = document.createElement('a');
+          fb.className = 'hidden block text-center text-[11px] text-slate-400 underline mt-1.5';
+          fb.target = '_blank'; fb.rel = 'noopener'; fb.textContent = 'Venmo did not open? Try it in your browser';
+          this.venmoDeepLink.insertAdjacentElement('afterend', fb);
+          this.venmoWebFallback = fb;
+        }
+        this.venmoWebFallback.classList.add('hidden');
         if (method === 'Venmo') {
           if (venmoHandle) {
-            this.venmoDeepLink.href = `https://venmo.com/${encodeURIComponent(venmoHandle)}?txn=pay&amount=${amt.toFixed(2)}&note=${note}`;
+            const webUrl = `https://venmo.com/${encodeURIComponent(venmoHandle)}?txn=pay&amount=${amt.toFixed(2)}&note=${note}`;
+            // On Android the web link often bounces straight back to the app that opened it, so use Venmo's own app link there.
+            const android = /Android/i.test(navigator.userAgent || '');
+            this.venmoDeepLink.href = android
+              ? `venmo://paycharge?txn=pay&recipients=${encodeURIComponent(venmoHandle)}&amount=${amt.toFixed(2)}&note=${note}`
+              : webUrl;
+            this.venmoDeepLink.target = android ? '_self' : '_blank';
             this.venmoDeepLink.textContent = `Open Venmo (@${venmoHandle}) — $${amt.toFixed(2)}`;
+            if (this.venmoWebFallback) { this.venmoWebFallback.href = webUrl; this.venmoWebFallback.classList.toggle('hidden', !android); }
           } else {
             this.venmoDeepLink.href = '#';
             this.venmoDeepLink.textContent = `Add ${payee.name}'s Venmo in Partners > Edit`;
