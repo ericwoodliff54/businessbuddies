@@ -1,0 +1,7 @@
+{
+  "appId": "com.twinravensdigital.deild",
+  "appName": "deild",
+  "webDir": "www",
+  "server": { "androidScheme": "https" },
+  "plugins": { "StatusBar": { "overlaysWebView": false } }
+}

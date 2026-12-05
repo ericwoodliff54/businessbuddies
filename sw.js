@@ -1,4 +1,4 @@
-const CACHE_NAME = 'deild-v77';
+const CACHE_NAME = 'deild-v78';
 const ASSETS = [
   './',
   './index.html',
