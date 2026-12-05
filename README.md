@@ -51,9 +51,3 @@ curl -X POST https://YOUR-WORKER/admin/grant -H "X-Admin-Secret: YOUR_ADMIN_SECR
 ## AI model
 
 Set the `GEMINI_MODEL` variable (for example `gemini-3.5-flash-lite`). If Google reports that model does not exist, the worker tries `gemini-3.5-flash-lite` and `gemini-3.1-flash-lite`; override that list with `GEMINI_FALLBACK_MODELS`. Each AI call writes one log line with the model and token counts, so you can check real cost in the Cloudflare dashboard.
-
-## AI test log (for checking cost and accuracy)
-
-Open the app once at `https://<your-site>/#aitest`. That switches on an "AI test log" button (next to the backup buttons) on that phone and opens the log. Every AI call is listed with its model, tokens, estimated cost and time. Mark each answer Right or Wrong, type what it should have been, then tap Copy report or Download report.
-
-To compare models on the same item, add a worker variable `ALLOW_MODEL_TEST` set to `1`, type a model name in the log's model box, and scan again. Remove the variable when you finish testing.

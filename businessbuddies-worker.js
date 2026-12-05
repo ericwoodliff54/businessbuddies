@@ -156,14 +156,6 @@ async function readJson(request) {
 }
 
 // One place that talks to Gemini. The key goes in a header, not in the URL.
-// While testing, the app can ask for a different model on one call (header X-BB-Model). This only works if the worker
-// has the variable ALLOW_MODEL_TEST set to 1, so leave that variable out in normal use.
-function testModel(request, env) {
-  if (!env || String(env.ALLOW_MODEL_TEST) !== '1') return '';
-  const m = (request.headers.get('X-BB-Model') || '').trim();
-  return /^gemini-[a-z0-9.-]{3,40}$/.test(m) ? m : '';
-}
-
 async function askGemini(env, { prompt, rawBase64, mimeType, temperature, asText = false, thinkingBudget, grounded = false, model: modelOverride = '' }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
@@ -361,7 +353,7 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
   "summaryTitle": "Short 3-6 word expense title like 'Home Depot - Boxes & Tape'",
   "lineItems": [{"name": "Item description", "qty": 1, "price": 0.00}]
 }`;
-    const out = await askGemini(env, { prompt, rawBase64: img.rawBase64, mimeType: img.mimeType, temperature: 0.1, model: testModel(request, env) });
+    const out = await askGemini(env, { prompt, rawBase64: img.rawBase64, mimeType: img.mimeType, temperature: 0.1 });
     if (out.response) return out.response;
     await aiCapRecord(env, img.who);
     return jsonResponse({ ok: true, usage: out.usage, receipt: out.parsed });
@@ -385,7 +377,7 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
   "searchTerms": "3-6 keywords to search sold listings for this exact item"
 }
 Prices are USD for what the item would realistically sell for used, not retail. suggestedPrice must be between priceLow and priceHigh. Use confidence "low" when the brand or model cannot be read or the item is unusual. Variants change the price a lot (for example Quest 3 vs Quest 3S, PS5 disc vs digital, iPhone Pro vs standard, 128GB vs 512GB). Only name a specific variant if the photo clearly shows it (label, ports, markings, packaging). If it is not clear, name the product family, say the variant is unclear in conditionNotes, set confidence to "low" or "medium", and price toward the lower variant instead of the pricier one.`;
-    const out = await askGemini(env, { prompt, rawBase64: img.rawBase64, mimeType: img.mimeType, temperature: 0.2, model: testModel(request, env) });
+    const out = await askGemini(env, { prompt, rawBase64: img.rawBase64, mimeType: img.mimeType, temperature: 0.2 });
     if (out.response) return out.response;
     await aiCapRecord(env, img.who);
     const r = out.parsed || {};
@@ -437,7 +429,7 @@ PROJECT DATA (JSON):
 ${factsText}
 
 ${history ? 'EARLIER IN THIS CHAT:\n' + history + '\n\n' : ''}PARTNER QUESTION: ${question}`;
-    const out = await askGemini(env, { prompt, temperature: 0.2, asText: true, thinkingBudget: 512, model: testModel(request, env) });
+    const out = await askGemini(env, { prompt, temperature: 0.2, asText: true, thinkingBudget: 512 });
     if (out.response) return out.response;
     await aiCapRecord(env, who);
     return jsonResponse({ ok: true, usage: out.usage, answer: (out.text || 'I could not come up with an answer. Try rephrasing.').slice(0, 2500) });
@@ -460,7 +452,7 @@ Return ONLY valid JSON (no markdown fences) with this exact shape:
   ]
 }
 "box" is a tight bounding box around that one item in the photo, as four integers from 0 to 1000 (fractions of the image height and width, origin top-left). Every item needs its own box.`;
-    const out = await askGemini(env, { prompt, rawBase64: img.rawBase64, mimeType: img.mimeType, temperature: 0.2, model: testModel(request, env) });
+    const out = await askGemini(env, { prompt, rawBase64: img.rawBase64, mimeType: img.mimeType, temperature: 0.2 });
     if (out.response) return out.response;
     await aiCapRecord(env, img.who);
     return jsonResponse({ ok: true, usage: out.usage, items: (Array.isArray(out.parsed.items) ? out.parsed.items : []).slice(0, 40).map((it) => {

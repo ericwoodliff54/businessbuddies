@@ -542,7 +542,6 @@
 
         <details class="pt-2 border-t border-slate-800"><summary class="text-sm font-semibold text-slate-300 min-h-[44px] flex items-center cursor-pointer">Backup &amp; tools</summary>
         <div class="flex flex-wrap items-center gap-2">
-          <button id="aiLogOpenBtn" type="button" class="hidden px-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-bold">AI test log</button>
           <button id="backupAllBtn" type="button" class="px-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-semibold transition">Back up everything</button>
           <button id="restoreBackupBtn" type="button" class="px-3 min-h-[44px] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-semibold transition">Restore a backup</button>
           <input type="file" id="restoreBackupInput" accept=".json,application/json" class="hidden">
@@ -2781,7 +2780,7 @@
           if (btn) btn.click(); else top.classList.add('hidden');
         });
         // Tap outside a pop-up to close it (uses the pop-up's own close/cancel button so cleanup still runs)
-        ['itemModal', 'markSoldModal', 'batchChangeModal', 'expenseModal', 'projectModal', 'askModal', 'settleModal', 'partnerModal', 'aiLogModal', 'proModal'].forEach((id) => {
+        ['itemModal', 'markSoldModal', 'batchChangeModal', 'expenseModal', 'projectModal', 'askModal', 'settleModal', 'partnerModal', 'proModal'].forEach((id) => {
           const ov = document.getElementById(id);
           if (!ov) return;
           let downOnOverlay = false;
@@ -3009,16 +3008,6 @@
         on('newRecoveryBtn', () => this.showConfirm('Make a new recovery code?', 'The old code stops working. Save the new one.', () => this.makeRecoveryCode(false), false));
         on('backupAllBtn', () => this.backupEverything());
         on('restoreBackupBtn', () => { const f = document.getElementById('restoreBackupInput'); if (f) f.click(); });
-        // AI test log: open the app once with #aitest on the address to switch it on for this phone.
-        try { if (location.hash === '#aitest') localStorage.setItem('bb_dev', '1'); } catch {}
-        { const ob = document.getElementById('aiLogOpenBtn'); if (ob && localStorage.getItem('bb_dev') === '1') ob.classList.remove('hidden'); }
-        on('aiLogOpenBtn', () => this.openAiLog());
-        on('aiLogCloseBtn', () => document.getElementById('aiLogModal').classList.add('hidden'));
-        on('aiLogModelSave', () => { const v = (document.getElementById('aiLogModel').value || '').trim(); try { if (v) localStorage.setItem('bb_test_model', v); else localStorage.removeItem('bb_test_model'); } catch {} this.showToast(v ? 'Next scans use ' + v : 'Using the default model'); });
-        on('aiLogCopyBtn', () => { navigator.clipboard?.writeText(this.aiLogReport()).then(() => this.showToast('Report copied')).catch(() => this.showToast('Copy not supported here. Use Download report.')); });
-        on('aiLogDownloadBtn', () => { this.downloadFile('deild-ai-report.json', this.aiLogReport(), 'application/json'); });
-        on('aiLogClearBtn', () => this.showConfirm('Clear the AI test log?', 'This removes the saved calls and marks from this phone.', () => { this.aiLogSave([]); this.renderAiLog(); }, true));
-        if (location.hash === '#aitest') setTimeout(() => this.openAiLog(), 600);
         const restoreInput = document.getElementById('restoreBackupInput');
         if (restoreInput) restoreInput.addEventListener('change', () => { const f = restoreInput.files && restoreInput.files[0]; restoreInput.value = ''; this.restoreBackupFile(f); });
         const delSharedBtn = document.getElementById('deleteSharedBtn');
@@ -5411,10 +5400,7 @@
       // fetch() for the worker: adds the install token, signs in again once if the worker does not know the token,
       // and opens the paywall if the worker says the trial is over.
       async workerFetch(url, opts = {}) {
-        const t0 = Date.now();
-        const aiRoute = /\/(identify-item|batch-identify-items|audit-receipt|ask-project)(\?|$)/.exec(String(url));
-        const testModel = aiRoute ? (localStorage.getItem('bb_test_model') || '') : '';
-        const run = () => fetch(url, Object.assign({}, opts, { headers: Object.assign({}, opts.headers || {}, { Authorization: 'Bearer ' + this.getToken() }, testModel ? { 'X-BB-Model': testModel } : {}) }));
+        const run = () => fetch(url, Object.assign({}, opts, { headers: Object.assign({}, opts.headers || {}, { Authorization: 'Bearer ' + this.getToken() }) }));
         if (!this.getToken()) await this.ensureSession();
         let res = await run();
         if (res.status === 401) {
@@ -5428,79 +5414,10 @@
           try { const body = await res.clone().json(); if (body.entitlement) this.storeEntitlement({ entitlement: body.entitlement }); } catch (e) {}
           this.openProModal('Your free trial has ended. Your data is safe: you can still view and export everything.');
         }
-        if (aiRoute) this.logAiCall(aiRoute[1], res, Date.now() - t0);
         return res;
       }
 
       // ---- AI test log: every AI call, its tokens, cost and a right/wrong mark, so real numbers can be checked ----
-      aiLogLoad() { try { return JSON.parse(localStorage.getItem('bb_ai_testlog') || '[]'); } catch { return []; } }
-      aiLogSave(list) { try { localStorage.setItem('bb_ai_testlog', JSON.stringify(list.slice(-300))); } catch {} }
-      aiCost(e) {
-        const P = { 'gemini-3.5-flash-lite': [0.30, 2.50] }; // dollars per 1M input / output tokens; other models show tokens only
-        const pr = P[e.model]; return pr ? (e.inTok * pr[0] + e.outTok * pr[1]) / 1e6 : null;
-      }
-      async logAiCall(route, res, ms) {
-        try {
-          let body = null; try { body = await res.clone().json(); } catch {}
-          const u = (body && body.usage) || {};
-          let summary = '';
-          if (body) {
-            if (route === 'identify-item' && body.item) summary = `${body.item.title} | $${body.item.suggestedPrice} (${body.item.priceLow}-${body.item.priceHigh}) | ${body.item.confidence}`;
-            else if (route === 'batch-identify-items' && body.items) summary = `${body.items.length} items: ` + body.items.map(i => `${i.title} $${i.suggestedPrice}`).join('; ').slice(0, 600);
-            else if (route === 'audit-receipt' && body.receipt) summary = `${body.receipt.merchant || '?'} | total ${body.receipt.total}`;
-            else if (route === 'ask-project' && body.answer) summary = `answer, ${String(body.answer).length} chars`;
-            else if (body.error) summary = 'error: ' + String(body.error).slice(0, 160);
-          }
-          const list = this.aiLogLoad();
-          list.push({ id: 'a' + Date.now().toString(36), t: new Date().toISOString(), route, ms, status: res.status, model: u.model || '', inTok: u.inTok || 0, outTok: u.outTok || 0, thinkTok: u.thinkTok || 0, summary, verdict: '', note: '' });
-          this.aiLogSave(list);
-          const m = document.getElementById('aiLogModal'); if (m && !m.classList.contains('hidden')) this.renderAiLog();
-        } catch {}
-      }
-      aiLogStats(list) {
-        const ok = list.filter(e => e.status === 200 && e.inTok);
-        const by = {};
-        ok.forEach(e => { const b = by[e.route] = by[e.route] || { n: 0, inTok: 0, outTok: 0, cost: 0, costN: 0, ms: [] }; b.n++; b.inTok += e.inTok; b.outTok += e.outTok; b.ms.push(e.ms); const c = this.aiCost(e); if (c != null) { b.cost += c; b.costN++; } });
-        const judged = list.filter(e => e.verdict);
-        const right = judged.filter(e => e.verdict === 'right').length;
-        const med = (a) => { const x = a.slice().sort((p, q) => p - q); return x.length ? x[Math.floor(x.length / 2)] : 0; };
-        const routes = Object.keys(by).map(r => { const b = by[r]; return { route: r, calls: b.n, avgInTok: Math.round(b.inTok / b.n), avgOutTok: Math.round(b.outTok / b.n), avgCostUsd: b.costN ? +(b.cost / b.costN).toFixed(5) : null, medianMs: med(b.ms) }; });
-        return { totalCalls: list.length, failed: list.length - ok.length, judged: judged.length, accuracyPct: judged.length ? Math.round(100 * right / judged.length) : null, routes };
-      }
-      renderAiLog() {
-        const list = this.aiLogLoad(); const st = this.aiLogStats(list);
-        const stats = document.getElementById('aiLogStats');
-        if (stats) stats.innerHTML = `<div><b>${st.totalCalls}</b> calls, ${st.failed} failed. Marked: ${st.judged}${st.accuracyPct != null ? ' (' + st.accuracyPct + '% right)' : ''}.</div>` + st.routes.map(r => `<div class="text-slate-400">${esc(r.route)}: ${r.calls} calls, avg ${r.avgInTok} in / ${r.avgOutTok} out tokens${r.avgCostUsd != null ? ', $' + r.avgCostUsd + ' each' : ''}, median ${r.medianMs} ms</div>`).join('');
-        const box = document.getElementById('aiLogList'); if (!box) return;
-        box.innerHTML = '';
-        list.slice().reverse().slice(0, 60).forEach((e) => {
-          const c = this.aiCost(e);
-          const d = document.createElement('div');
-          d.className = 'rounded-xl bg-slate-950/60 border border-white/5 p-2.5 space-y-1.5';
-          d.innerHTML = `<div class="flex justify-between text-[11px] text-slate-400"><span>${esc(new Date(e.t).toLocaleTimeString())} · ${esc(e.route)} · ${esc(e.model || '?')}</span><span>${e.status} · ${e.ms} ms</span></div>
-            <div class="text-slate-100">${esc(e.summary || '(no result)')}</div>
-            <div class="text-[11px] text-slate-500">${e.inTok} in / ${e.outTok} out${e.thinkTok ? ' (' + e.thinkTok + ' thinking)' : ''}${c != null ? ' · $' + c.toFixed(5) : ''}</div>
-            <div class="flex items-center gap-2">
-              <button type="button" data-v="right" class="px-3 min-h-[36px] rounded-lg border ${e.verdict === 'right' ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300' : 'border-slate-700 text-slate-300'} font-semibold">Right</button>
-              <button type="button" data-v="wrong" class="px-3 min-h-[36px] rounded-lg border ${e.verdict === 'wrong' ? 'bg-rose-500/20 border-rose-500/50 text-rose-300' : 'border-slate-700 text-slate-300'} font-semibold">Wrong</button>
-              <input type="text" placeholder="What it should be" value="${esc(e.note)}" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-white placeholder-slate-500">
-            </div>`;
-          const save = (patch) => { const l = this.aiLogLoad(); const x = l.find(y => y.id === e.id); if (x) { Object.assign(x, patch); this.aiLogSave(l); } };
-          d.querySelectorAll('button[data-v]').forEach(b => b.addEventListener('click', () => { save({ verdict: b.dataset.v }); this.renderAiLog(); }));
-          d.querySelector('input').addEventListener('change', (ev) => save({ note: ev.target.value.slice(0, 200) }));
-          box.appendChild(d);
-        });
-      }
-      aiLogReport() {
-        const list = this.aiLogLoad();
-        return JSON.stringify({ app: 'deild', createdAt: new Date().toISOString(), testModelHeader: localStorage.getItem('bb_test_model') || '', summary: this.aiLogStats(list), calls: list }, null, 1);
-      }
-      openAiLog() {
-        const m = document.getElementById('aiLogModal'); if (!m) return;
-        const mi = document.getElementById('aiLogModel'); if (mi) mi.value = localStorage.getItem('bb_test_model') || '';
-        this.renderAiLog(); m.classList.remove('hidden');
-      }
-
       // Paid app: 7-day trial, then read-only (viewing and exporting stay free). No free tier.
       getTierState() {
         const ent = this.getEntitlement();
@@ -6936,7 +6853,6 @@
     </div>
   </div>
 
-  <!-- AI TEST LOG (hidden until opened with #aitest) -->
   <div id="haulReviewModal" class="fixed inset-0 z-50 bg-slate-950/90 hidden flex items-end sm:items-center justify-center" role="dialog" aria-label="Review haul scan">
     <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-t-3xl sm:rounded-3xl flex flex-col" style="max-height:92vh">
       <div class="px-4 pt-4 pb-2">
@@ -7014,27 +6930,6 @@
     <button type="button" id="photoViewClose" class="absolute top-3 right-3 min-h-[44px] px-4 rounded-full bg-white/15 text-white text-sm font-semibold">Close</button>
     <img id="photoViewImg" src="" alt="Receipt photo" class="max-w-full max-h-[85vh] object-contain rounded-lg">
   </div>
-  <div id="aiLogModal" class="fixed inset-0 z-50 bg-slate-950/90 hidden flex items-start justify-center p-3 overflow-y-auto">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-4 shadow-2xl space-y-3 my-4 text-xs text-slate-300">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-white">AI test log</h3>
-        <button type="button" id="aiLogCloseBtn" class="min-h-[40px] px-3 text-slate-400 hover:text-white">Close</button>
-      </div>
-      <p class="text-slate-400">Every AI call on this phone is listed here. Mark each answer right or wrong, then copy the report and send it for real cost and accuracy numbers. Nothing here leaves this phone unless you share it.</p>
-      <div class="flex gap-2">
-        <input id="aiLogModel" type="text" placeholder="Model for next scans (blank = default)" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-white placeholder-slate-500">
-        <button type="button" id="aiLogModelSave" class="px-3 min-h-[40px] rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-semibold">Set</button>
-      </div>
-      <div id="aiLogStats" class="rounded-xl bg-slate-950/60 border border-white/5 p-2.5 leading-relaxed"></div>
-      <div class="flex flex-wrap gap-2">
-        <button type="button" id="aiLogCopyBtn" class="px-3 min-h-[40px] rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">Copy report</button>
-        <button type="button" id="aiLogDownloadBtn" class="px-3 min-h-[40px] rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-semibold">Download report</button>
-        <button type="button" id="aiLogClearBtn" class="px-3 min-h-[40px] rounded-lg text-rose-400/90 hover:text-rose-300 font-semibold">Clear log</button>
-      </div>
-      <div id="aiLogList" class="space-y-2"></div>
-    </div>
-  </div>
-
   <script>
     if ('serviceWorker' in navigator && !BILLING.isNative()) {
       window.addEventListener('load', () => {
